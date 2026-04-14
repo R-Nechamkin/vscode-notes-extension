@@ -146,3 +146,17 @@ export function getShadowRepo(projectPath: string): ShadowRepoCLI {
   const config = resolveConfig(projectPath);
   return new ShadowRepoCLI(config);
 }
+
+export function findMarkdownFiles(dir: string): string[] {
+  const results: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith('.')) continue;
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...findMarkdownFiles(fullPath));
+    } else if (entry.isFile() && entry.name.endsWith('.md')) {
+      results.push(fullPath);
+    }
+  }
+  return results;
+}

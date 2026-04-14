@@ -7,6 +7,9 @@ import { newCommand } from './commands/new';
 import { openCommand } from './commands/open';
 import { importCommand } from './commands/import';
 import { dailyCommand } from './commands/daily';
+import { searchCommand } from './commands/search';
+import { listCommand } from './commands/list';
+import { commitCommand } from './commands/commit';
 
 const args = process.argv.slice(2);
 const command = args[0];
@@ -20,6 +23,9 @@ const commands: Record<string, (args: string[]) => void> = {
   open: openCommand,
   import: importCommand,
   daily: dailyCommand,
+  search: searchCommand,
+  list: listCommand,
+  commit: commitCommand,
 };
 
 if (!command || command === '--help' || command === '-h') {
@@ -43,15 +49,19 @@ notes — Branch-aware developer notes
 Usage: notes <command> [options]
 
 Commands:
-  init [project-path]    Initialize a shadow notes repo for a project
-  sync                   Sync notes branch to match the project branch
-  status                 Show current sync status
-  new [title]            Create a new note
-  open <title>           Open an existing note by name
-  import <file-path>     Move an existing Markdown file into notes
-  daily                  Create/open today's daily note
+  init [project-path]          Initialize a shadow notes repo for a project
+  sync                         Sync notes branch to match the project branch
+  status                       Show current sync status
+  new [title]                  Create a new note
+  open <title>                 Open an existing note by name
+  import <file-path>           Move an existing Markdown file into notes
+  daily                        Create/open today's daily note
+  search <query> [--tag <tag>] Full-text search across notes
+  list [--tag <tag>]           List notes, optionally filtered by tag
+       [--branch <branch>]     List notes on a specific branch
+  commit [message]             Commit current note changes
 
 Options:
-  --help, -h             Show this help
+  --help, -h                   Show this help
 `);
 }
