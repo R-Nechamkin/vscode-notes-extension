@@ -1,5 +1,5 @@
 {
-  "name": "@notes/vscode-extension",
+  "name": "notes-vscode",
   "displayName": "Notes Program",
   "description": "Branch-aware developer notes with backlinks, canvas, and OneNote sync",
   "version": "0.1.0",
@@ -12,7 +12,10 @@
     "Other"
   ],
   "activationEvents": [
-    "workspaceContains:**/*.md"
+    "workspaceContains:**/*.md",
+    "onView:notes.connections",
+    "onView:notes.tags",
+    "onView:notes.notesList"
   ],
   "main": "./out/extension.js",
   "contributes": {
@@ -28,6 +31,10 @@
       {
         "command": "notes.showGraph",
         "title": "Notes: Show Graph"
+      },
+      {
+        "command": "notes.importMarkdown",
+        "title": "Notes: Import Markdown File"
       },
       {
         "command": "notes.syncBranch",
@@ -87,6 +94,12 @@
           "default": ["**/node_modules/**", "**/.git/**"],
           "description": "Glob patterns for files to exclude"
         },
+        "notes.panels.scope": {
+          "type": "string",
+          "default": "notes",
+          "enum": ["notes", "workspace"],
+          "description": "Controls whether notes panels index only the shadow notes repo or markdown files across every workspace folder"
+        },
         "notes.dailyNote.directory": {
           "type": "string",
           "default": "daily",
@@ -118,14 +131,15 @@
     ]
   },
   "scripts": {
-    "build": "tsc -p ./tsconfig.json",
-    "watch": "tsc -watch -p ./tsconfig.json",
+    "build": "esbuild ./src/extension.ts --bundle --outfile=out/extension.js --external:vscode --format=cjs --platform=node --sourcemap",
+    "watch": "esbuild ./src/extension.ts --bundle --outfile=out/extension.js --external:vscode --format=cjs --platform=node --sourcemap --watch",
+    "typecheck": "tsc -p ./tsconfig.json --noEmit",
     "clean": "rm -rf out",
     "test": "vitest run",
     "test:unit": "vitest run",
     "lint": "oxlint src/",
-    "package-extension": "vsce package --no-dependencies",
-    "install-extension": "code --install-extension *.vsix",
+    "package-extension": "vsce package --no-dependencies --allow-missing-repository --skip-license",
+    "install-extension": "code --install-extension *.vsix --force",
     "vscode:prepublish": "yarn clean && yarn build"
   },
   "devDependencies": {

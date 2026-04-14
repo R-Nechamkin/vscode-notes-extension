@@ -10,32 +10,33 @@ import { parseMarkdown } from '../core/services/markdown-parser';
  * Watches for file changes to keep the model up to date.
  */
 export function activateWorkspaceScanner(
-  context: vscode.ExtensionContext,
   workspace: Workspace,
-  notesRoot: string
+  scanRoots: string[]
 ): vscode.Disposable {
   const disposables: vscode.Disposable[] = [];
 
-  // Initial scan
-  scanDirectory(notesRoot, workspace);
+  for (const scanRoot of scanRoots) {
+    scanDirectory(scanRoot, workspace);
 
-  // Watch for changes
-  const pattern = new vscode.RelativePattern(notesRoot, '**/*.md');
-  const watcher = vscode.workspace.createFileSystemWatcher(pattern);
+    const pattern = new vscode.RelativePattern(scanRoot, '**/*.md');
+    const watcher = vscode.workspace.createFileSystemWatcher(pattern);
 
-  watcher.onDidCreate(uri => {
-    loadFile(uri.fsPath, workspace);
-  });
+    watcher.onDidCreate(uri => {
+      loadFile(uri.fsPath, workspace);
+    });
 
-  watcher.onDidChange(uri => {
-    loadFile(uri.fsPath, workspace);
-  });
+    watcher.onDidChange(uri => {
+      loadFile(uri.fsPath, workspace);
+    });
 
-  watcher.onDidDelete(uri => {
-    workspace.delete(NoteURI.file(uri.fsPath));
-  });
+    watcher.onDidDelete(uri => {
+      workspace.delete(NoteURI.file(uri.fsPath));
+    });
 
-  disposables.push(watcher);
+    disposables.push(watcher);
+  }
+
+  workspace.refresh();
 
   return vscode.Disposable.from(...disposables);
 }
@@ -51,17 +52,21 @@ function scanDirectory(dir: string, workspace: Workspace): void {
       if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
       scanDirectory(fullPath, workspace);
     } else if (entry.name.endsWith('.md')) {
-      loadFile(fullPath, workspace);
+      loadFile(fullPath, workspace, false);
     }
   }
 }
 
-function loadFile(filePath: string, workspace: Workspace): void {
+function loadFile(
+  filePath: string,
+  workspace: Workspace,
+  emitChange = true
+): void {
   try {
     const content = fs.readFileSync(filePath, 'utf-8');
     const uri = NoteURI.file(filePath);
     const resource = parseMarkdown(uri, content);
-    workspace.set(resource);
+    workspace.set(resource, emitChange);
   } catch {
     // Skip files that can't be read
   }

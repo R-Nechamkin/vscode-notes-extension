@@ -36,15 +36,29 @@ export class ShadowRepoCLI {
     this.git('checkout', '-b', 'main');
 
     const configPath = path.join(this.config.shadowPath, '.notes-config.json');
-    fs.writeFileSync(configPath, JSON.stringify({
-      projectPath: this.config.projectPath,
-      syncMode: 'branch-mirror',
-    }, null, 2));
+    fs.writeFileSync(
+      configPath,
+      JSON.stringify(
+        {
+          projectPath: this.config.projectPath,
+          syncMode: 'branch-mirror',
+        },
+        null,
+        2
+      )
+    );
 
     const readmePath = path.join(this.config.shadowPath, 'README.md');
-    fs.writeFileSync(readmePath, `# Notes\n\nProject notes for \`${path.basename(this.config.projectPath)}\`.\n`);
+    fs.writeFileSync(
+      readmePath,
+      `# Notes\n\nProject notes for \`${path.basename(this.config.projectPath)}\`.\n`
+    );
 
-    const templatesDir = path.join(this.config.shadowPath, '.notes', 'templates');
+    const templatesDir = path.join(
+      this.config.shadowPath,
+      '.notes',
+      'templates'
+    );
     fs.mkdirSync(templatesDir, { recursive: true });
     fs.writeFileSync(
       path.join(templatesDir, 'default.md'),
@@ -76,7 +90,11 @@ export class ShadowRepoCLI {
     const status = this.git('status', '--porcelain');
     if (!status.trim()) return false;
     this.git('add', '-A');
-    this.git('commit', '-m', message ?? `auto: save notes at ${new Date().toISOString()}`);
+    this.git(
+      'commit',
+      '-m',
+      message ?? `auto: save notes at ${new Date().toISOString()}`
+    );
     return true;
   }
 
@@ -94,7 +112,8 @@ export class ShadowRepoCLI {
 
     this.autoCommit(`auto: save notes before switching to ${projectBranch}`);
 
-    const branches = this.git('branch', '--list').split('\n')
+    const branches = this.git('branch', '--list')
+      .split('\n')
       .map(b => b.trim().replace(/^\*\s*/, ''));
 
     if (branches.includes(projectBranch)) {
@@ -108,7 +127,8 @@ export class ShadowRepoCLI {
 
   listBranches(): string[] {
     if (!this.isInitialized()) return [];
-    return this.git('branch', '--list').split('\n')
+    return this.git('branch', '--list')
+      .split('\n')
       .map(b => b.trim().replace(/^\*\s*/, ''))
       .filter(b => b.length > 0);
   }

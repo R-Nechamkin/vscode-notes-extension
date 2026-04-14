@@ -6,19 +6,40 @@ export interface Connection {
   target: NoteURI;
 }
 
+type WorkspaceListener = () => void;
+
 export class Workspace {
   private resources: Map<string, Resource> = new Map();
+  private listeners: Set<WorkspaceListener> = new Set();
 
-  set(resource: Resource): void {
+  set(resource: Resource, emitChange = true): void {
     this.resources.set(resource.uri.path, resource);
+    if (emitChange) {
+      this.notifyListeners();
+    }
   }
 
   get(uri: NoteURI): Resource | undefined {
     return this.resources.get(uri.path);
   }
 
-  delete(uri: NoteURI): boolean {
-    return this.resources.delete(uri.path);
+  delete(uri: NoteURI, emitChange = true): boolean {
+    const deleted = this.resources.delete(uri.path);
+    if (deleted && emitChange) {
+      this.notifyListeners();
+    }
+    return deleted;
+  }
+
+  refresh(): void {
+    this.notifyListeners();
+  }
+
+  subscribe(listener: WorkspaceListener): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
   }
 
   find(target: string): Resource | undefined {
@@ -72,5 +93,11 @@ export class Workspace {
       }
     }
     return backlinks;
+  }
+
+  private notifyListeners(): void {
+    for (const listener of this.listeners) {
+      listener();
+    }
   }
 }

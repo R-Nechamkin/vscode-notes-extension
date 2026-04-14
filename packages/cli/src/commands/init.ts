@@ -13,11 +13,15 @@ export function initCommand(args: string[]): void {
   const shadowRepo = getShadowRepo(projectPath);
 
   if (shadowRepo.isInitialized()) {
-    console.log(`Notes repo already initialized for "${path.basename(projectPath)}"`);
+    console.log(
+      `Notes repo already initialized for "${path.basename(projectPath)}"`
+    );
     return;
   }
 
   shadowRepo.init();
-  console.log(`Initialized notes repo at: ${resolveConfig(projectPath).shadowPath}`);
+  console.log(
+    `Initialized notes repo at: ${resolveConfig(projectPath).shadowPath}`
+  );
   console.log(`Tracking project: ${projectPath}`);
 }

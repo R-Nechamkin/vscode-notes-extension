@@ -30,17 +30,31 @@ export class ShadowRepo {
 
     // Write config file
     const configPath = path.join(this.config.shadowPath, '.notes-config.json');
-    fs.writeFileSync(configPath, JSON.stringify({
-      projectPath: this.config.projectPath,
-      syncMode: this.config.syncMode,
-    }, null, 2));
+    fs.writeFileSync(
+      configPath,
+      JSON.stringify(
+        {
+          projectPath: this.config.projectPath,
+          syncMode: this.config.syncMode,
+        },
+        null,
+        2
+      )
+    );
 
     // Seed with a README
     const readmePath = path.join(this.config.shadowPath, 'README.md');
-    fs.writeFileSync(readmePath, `# Notes\n\nProject notes for \`${path.basename(this.config.projectPath)}\`.\n`);
+    fs.writeFileSync(
+      readmePath,
+      `# Notes\n\nProject notes for \`${path.basename(this.config.projectPath)}\`.\n`
+    );
 
     // Create templates directory
-    const templatesDir = path.join(this.config.shadowPath, '.notes', 'templates');
+    const templatesDir = path.join(
+      this.config.shadowPath,
+      '.notes',
+      'templates'
+    );
     fs.mkdirSync(templatesDir, { recursive: true });
     fs.writeFileSync(
       path.join(templatesDir, 'default.md'),
@@ -79,7 +93,11 @@ export class ShadowRepo {
     if (!status.trim()) return false;
 
     this.git('add', '-A');
-    this.git('commit', '-m', message ?? `auto: save notes at ${new Date().toISOString()}`);
+    this.git(
+      'commit',
+      '-m',
+      message ?? `auto: save notes at ${new Date().toISOString()}`
+    );
     return true;
   }
 
@@ -103,7 +121,8 @@ export class ShadowRepo {
     this.autoCommit(`auto: save notes before switching to ${projectBranch}`);
 
     // Check if branch exists in shadow repo
-    const branches = this.git('branch', '--list').split('\n')
+    const branches = this.git('branch', '--list')
+      .split('\n')
       .map(b => b.trim().replace(/^\*\s*/, ''));
 
     if (branches.includes(projectBranch)) {
@@ -119,7 +138,8 @@ export class ShadowRepo {
   listBranches(): string[] {
     if (!this.isInitialized()) return [];
 
-    return this.git('branch', '--list').split('\n')
+    return this.git('branch', '--list')
+      .split('\n')
       .map(b => b.trim().replace(/^\*\s*/, ''))
       .filter(b => b.length > 0);
   }
@@ -135,7 +155,10 @@ export class ShadowRepo {
 }
 
 /** Resolve the shadow repo path for a given project */
-export function resolveShadowPath(projectPath: string, configuredPath?: string): string {
+export function resolveShadowPath(
+  projectPath: string,
+  configuredPath?: string
+): string {
   if (configuredPath) return configuredPath;
 
   const projectName = path.basename(projectPath);

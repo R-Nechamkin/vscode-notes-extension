@@ -16,7 +16,10 @@ export function parseMarkdown(uri: NoteURI, content: string): Resource {
   return { uri, title, links, tags, sections, properties };
 }
 
-function parseFrontmatter(content: string): { properties: Record<string, unknown>; body: string } {
+function parseFrontmatter(content: string): {
+  properties: Record<string, unknown>;
+  body: string;
+} {
   const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
   if (!match) return { properties: {}, body: content };
 
@@ -37,7 +40,11 @@ function parseFrontmatter(content: string): { properties: Record<string, unknown
   }
 }
 
-function extractTitle(uri: NoteURI, properties: Record<string, unknown>, body: string): string {
+function extractTitle(
+  uri: NoteURI,
+  properties: Record<string, unknown>,
+  body: string
+): string {
   if (typeof properties.title === 'string') return properties.title;
 
   const headingMatch = body.match(/^#\s+(.+)$/m);
