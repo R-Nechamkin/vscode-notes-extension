@@ -84,6 +84,16 @@
           "default": true,
           "description": "Automatically commit note changes before branch switches"
         },
+        "notes.shadowRepo.defaultBranch": {
+          "type": "string",
+          "default": "main",
+          "description": "Default branch name used when creating new note branches"
+        },
+        "notes.shadowRepo.autoCommitOnSave": {
+          "type": "boolean",
+          "default": false,
+          "description": "Automatically commit note changes whenever a note file is saved"
+        },
         "notes.files.include": {
           "type": "array",
           "default": ["**/*.md"],

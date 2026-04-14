@@ -31,6 +31,13 @@ export class Workspace {
     return deleted;
   }
 
+  clear(emitChange = true): void {
+    this.resources.clear();
+    if (emitChange) {
+      this.notifyListeners();
+    }
+  }
+
   refresh(): void {
     this.notifyListeners();
   }

@@ -6,6 +6,7 @@ export interface ShadowRepoConfig {
   projectPath: string;
   shadowPath: string;
   syncMode: 'branch-mirror';
+  defaultBranch?: string;
 }
 
 /**
@@ -13,7 +14,11 @@ export interface ShadowRepoConfig {
  * from the main project. Handles branch mirroring and auto-commits.
  */
 export class ShadowRepo {
-  constructor(private config: ShadowRepoConfig) {}
+  private defaultBranch: string;
+
+  constructor(private config: ShadowRepoConfig) {
+    this.defaultBranch = config.defaultBranch ?? 'main';
+  }
 
   /** Check if the shadow repo exists and is initialized */
   isInitialized(): boolean {
@@ -26,7 +31,7 @@ export class ShadowRepo {
 
     fs.mkdirSync(this.config.shadowPath, { recursive: true });
     this.git('init');
-    this.git('checkout', '-b', 'main');
+    this.git('checkout', '-b', this.defaultBranch);
 
     // Write config file
     const configPath = path.join(this.config.shadowPath, '.notes-config.json');
@@ -128,7 +133,7 @@ export class ShadowRepo {
     if (branches.includes(projectBranch)) {
       this.git('checkout', projectBranch);
     } else {
-      this.git('checkout', '-b', projectBranch);
+      this.git('checkout', '-b', projectBranch, this.defaultBranch);
     }
 
     return { switched: true, from: shadowBranch, to: projectBranch };

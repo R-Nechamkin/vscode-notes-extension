@@ -7,7 +7,8 @@ import { ShadowRepo } from '../services/shadow-repo';
  */
 export function activateBranchWatcher(
   shadowRepo: ShadowRepo,
-  projectPath: string
+  projectPath: string,
+  onBranchSwitch?: () => void
 ): vscode.Disposable {
   const disposables: vscode.Disposable[] = [];
 
@@ -24,6 +25,7 @@ export function activateBranchWatcher(
         `Notes: switched to branch "${result.to}"`
       );
       updateStatusBar(statusBarItem, shadowRepo);
+      onBranchSwitch?.();
     }
   });
 
@@ -44,6 +46,7 @@ export function activateBranchWatcher(
       vscode.window.showInformationMessage(
         `Notes: switched from "${result.from}" to "${result.to}"`
       );
+      onBranchSwitch?.();
     } else {
       vscode.window.showInformationMessage(
         `Notes: already on branch "${result.to ?? 'unknown'}"`

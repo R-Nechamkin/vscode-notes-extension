@@ -41,12 +41,14 @@ export function activate(context: vscode.ExtensionContext) {
     projectPath,
     shadowPath,
     syncMode: 'branch-mirror',
+    defaultBranch: config.get<string>('shadowRepo.defaultBranch', 'main'),
   });
 
   let scannerDisposable: vscode.Disposable | undefined;
 
-  const startScanner = () => {
+  const restartScanner = () => {
     scannerDisposable?.dispose();
+    workspace.clear(false);
     scannerDisposable = activateWorkspaceScanner(
       workspace,
       getScannerRoots(projectPath, shadowPath)
@@ -66,7 +68,7 @@ export function activate(context: vscode.ExtensionContext) {
       }
 
       ensureShadowWorkspaceFolder(projectPath, shadowPath);
-      startScanner();
+      restartScanner();
       shadowRepo.sync();
     } catch (error) {
       vscode.window.showErrorMessage(
@@ -94,7 +96,19 @@ export function activate(context: vscode.ExtensionContext) {
     initializeNotesWorkspace();
   }
 
-  context.subscriptions.push(activateBranchWatcher(shadowRepo, projectPath));
+  context.subscriptions.push(activateBranchWatcher(shadowRepo, projectPath, restartScanner));
+
+  context.subscriptions.push(
+    vscode.workspace.onDidSaveTextDocument(doc => {
+      if (!doc.uri.fsPath.startsWith(shadowPath)) return;
+      if (!doc.uri.fsPath.endsWith('.md')) return;
+
+      const currentConfig = vscode.workspace.getConfiguration('notes');
+      if (!currentConfig.get<boolean>('shadowRepo.autoCommitOnSave', false)) return;
+
+      shadowRepo.autoCommit(`auto: save ${path.basename(doc.uri.fsPath)}`);
+    })
+  );
 
   activateCommands(context, shadowPath);
 }
