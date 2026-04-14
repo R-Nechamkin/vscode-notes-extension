@@ -1,0 +1,51 @@
+#!/usr/bin/env node
+
+import { initCommand } from './commands/init';
+import { syncCommand } from './commands/sync';
+import { statusCommand } from './commands/status';
+import { newCommand } from './commands/new';
+import { dailyCommand } from './commands/daily';
+
+const args = process.argv.slice(2);
+const command = args[0];
+const rest = args.slice(1);
+
+const commands: Record<string, (args: string[]) => void> = {
+  init: initCommand,
+  sync: syncCommand,
+  status: statusCommand,
+  new: newCommand,
+  daily: dailyCommand,
+};
+
+if (!command || command === '--help' || command === '-h') {
+  printHelp();
+  process.exit(0);
+}
+
+const handler = commands[command];
+if (!handler) {
+  console.error(`Unknown command: ${command}`);
+  printHelp();
+  process.exit(1);
+}
+
+handler(rest);
+
+function printHelp(): void {
+  console.log(`
+notes — Branch-aware developer notes
+
+Usage: notes <command> [options]
+
+Commands:
+  init [project-path]    Initialize a shadow notes repo for a project
+  sync                   Sync notes branch to match the project branch
+  status                 Show current sync status
+  new [title]            Create a new note
+  daily                  Create/open today's daily note
+
+Options:
+  --help, -h             Show this help
+`);
+}

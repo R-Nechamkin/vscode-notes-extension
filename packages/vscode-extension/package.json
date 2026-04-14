@@ -1,0 +1,143 @@
+{
+  "name": "@notes/vscode-extension",
+  "displayName": "Notes Program",
+  "description": "Branch-aware developer notes with backlinks, canvas, and OneNote sync",
+  "version": "0.1.0",
+  "publisher": "notes-program",
+  "private": true,
+  "engines": {
+    "vscode": "^1.110.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "workspaceContains:**/*.md"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "notes.openDailyNote",
+        "title": "Notes: Open Daily Note"
+      },
+      {
+        "command": "notes.createNote",
+        "title": "Notes: Create Note"
+      },
+      {
+        "command": "notes.showGraph",
+        "title": "Notes: Show Graph"
+      },
+      {
+        "command": "notes.syncBranch",
+        "title": "Notes: Sync Branch"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "notes-explorer",
+          "title": "Notes",
+          "icon": "$(notebook)"
+        }
+      ]
+    },
+    "views": {
+      "notes-explorer": [
+        {
+          "id": "notes.connections",
+          "name": "Connections"
+        },
+        {
+          "id": "notes.tags",
+          "name": "Tags"
+        },
+        {
+          "id": "notes.notesList",
+          "name": "Notes"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Notes Program",
+      "properties": {
+        "notes.shadowRepo.path": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the shadow notes repository. If empty, uses ~/.notes/<project-name>/"
+        },
+        "notes.shadowRepo.autoSync": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically sync notes branch when the project branch changes"
+        },
+        "notes.shadowRepo.autoCommit": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically commit note changes before branch switches"
+        },
+        "notes.files.include": {
+          "type": "array",
+          "default": ["**/*.md"],
+          "description": "Glob patterns for files to include as notes"
+        },
+        "notes.files.exclude": {
+          "type": "array",
+          "default": ["**/node_modules/**", "**/.git/**"],
+          "description": "Glob patterns for files to exclude"
+        },
+        "notes.dailyNote.directory": {
+          "type": "string",
+          "default": "daily",
+          "description": "Directory for daily notes"
+        },
+        "notes.dailyNote.filenameFormat": {
+          "type": "string",
+          "default": "YYYY-MM-DD",
+          "description": "Filename format for daily notes (dayjs format)"
+        },
+        "notes.templates.directory": {
+          "type": "string",
+          "default": ".notes/templates",
+          "description": "Directory for note templates"
+        },
+        "notes.links.format": {
+          "type": "string",
+          "default": "wikilink",
+          "enum": ["wikilink", "markdown"],
+          "description": "Default link format for new links"
+        }
+      }
+    },
+    "keybindings": [
+      {
+        "command": "notes.openDailyNote",
+        "key": "alt+d"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "tsc -p ./tsconfig.json",
+    "watch": "tsc -watch -p ./tsconfig.json",
+    "clean": "rm -rf out",
+    "test": "vitest run",
+    "test:unit": "vitest run",
+    "lint": "oxlint src/",
+    "package-extension": "vsce package --no-dependencies",
+    "install-extension": "code --install-extension *.vsix",
+    "vscode:prepublish": "yarn clean && yarn build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.110.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0",
+    "@vscode/vsce": "^3.0.0",
+    "oxlint": "^0.16.0"
+  },
+  "dependencies": {
+    "dayjs": "^1.11.0",
+    "yaml": "^2.7.0"
+  }
+}

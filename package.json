@@ -1,0 +1,28 @@
+{
+  "name": "notes-program",
+  "version": "0.1.0",
+  "description": "Branch-aware developer notes — VS Code extension + CLI",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "yarn workspaces foreach -A run build",
+    "clean": "yarn workspaces foreach -A run clean",
+    "watch": "yarn workspace @notes/vscode-extension watch",
+    "test": "yarn workspace @notes/vscode-extension test",
+    "lint": "yarn workspaces foreach -A run lint",
+    "package-extension": "yarn workspace @notes/vscode-extension package-extension",
+    "install-extension": "yarn workspace @notes/vscode-extension install-extension"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "prettier": {
+    "arrowParens": "avoid",
+    "printWidth": 80,
+    "semi": true,
+    "singleQuote": true,
+    "trailingComma": "es5"
+  }
+}

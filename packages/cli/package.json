@@ -1,0 +1,23 @@
+{
+  "name": "@notes/cli",
+  "version": "0.1.0",
+  "description": "CLI tool for managing branch-aware developer notes",
+  "private": true,
+  "bin": {
+    "notes": "./out/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p ./tsconfig.json",
+    "watch": "tsc -watch -p ./tsconfig.json",
+    "clean": "rm -rf out",
+    "lint": "oxlint src/"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0",
+    "oxlint": "^0.16.0"
+  },
+  "dependencies": {
+    "dayjs": "^1.11.0"
+  }
+}
