@@ -54,8 +54,30 @@
       {
         "command": "notes.connections.focus",
         "title": "Notes: Focus Connections Panel"
+      },
+      {
+        "command": "notes.canvasExplode",
+        "title": "Notes: Canvas Explode"
+      },
+      {
+        "command": "notes.canvasCollect",
+        "title": "Notes: Canvas Collect"
       }
     ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "notes.canvasExplode",
+          "when": "resourceExtname == .canvas",
+          "group": "notes@1"
+        },
+        {
+          "command": "notes.canvasCollect",
+          "when": "resourceExtname == .md",
+          "group": "notes@1"
+        }
+      ]
+    },
     "customEditors": [
       {
         "viewType": "notes.canvasEditor",
