@@ -6,12 +6,13 @@ import { Workspace } from '../../core/model';
 
 export function activateCommands(
   context: vscode.ExtensionContext,
-  notesRoot: string,
+  getNotesRoot: () => string,
   workspace: Workspace
 ): void {
   // Open Note (quick-pick by title)
   context.subscriptions.push(
     vscode.commands.registerCommand('notes.openNote', async () => {
+      const notesRoot = getNotesRoot();
       const resources = workspace.list();
       if (resources.length === 0) {
         vscode.window.showInformationMessage('No notes indexed yet.');
@@ -42,6 +43,7 @@ export function activateCommands(
   // Create Note
   context.subscriptions.push(
     vscode.commands.registerCommand('notes.createNote', async () => {
+      const notesRoot = getNotesRoot();
       const title = await vscode.window.showInputBox({
         prompt: 'Note title',
         placeHolder: 'My new note',
@@ -70,6 +72,7 @@ export function activateCommands(
   // Open Daily Note
   context.subscriptions.push(
     vscode.commands.registerCommand('notes.openDailyNote', async () => {
+      const notesRoot = getNotesRoot();
       const config = vscode.workspace.getConfiguration('notes');
       const dailyDir = config.get<string>('dailyNote.directory', 'daily');
       const filenameFormat = config.get<string>(
@@ -100,6 +103,7 @@ export function activateCommands(
     vscode.commands.registerCommand(
       'notes.importMarkdown',
       async (resourceUri?: vscode.Uri) => {
+        const notesRoot = getNotesRoot();
         let sourceUri: vscode.Uri | undefined = resourceUri;
 
         if (!sourceUri) {
@@ -162,6 +166,7 @@ export function activateCommands(
   // New Canvas
   context.subscriptions.push(
     vscode.commands.registerCommand('notes.newCanvas', async () => {
+      const notesRoot = getNotesRoot();
       const name = await vscode.window.showInputBox({
         prompt: 'Canvas name',
         placeHolder: 'my-canvas',

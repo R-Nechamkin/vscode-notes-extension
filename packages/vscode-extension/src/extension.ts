@@ -11,15 +11,16 @@ import { NotesListProvider } from './features/panels/notes-list-panel';
 import { TagsProvider } from './features/panels/tags-panel';
 import { CanvasEditorProvider } from './features/canvas/canvas-provider';
 
+// TODO: make this dynamic once multi-root workspace detection is reliable
+const ACTIVE_PROJECT_PATH = '/home/rnechamk/web-dev/repos/website';
+
 export function activate(context: vscode.ExtensionContext) {
   const config = vscode.workspace.getConfiguration('notes');
-  const workspaceContext = resolveWorkspaceContext(config);
+  let ctx = resolveWorkspaceContext(config);
 
-  if (!workspaceContext) {
+  if (!ctx) {
     return;
   }
-
-  const { projectPath, shadowPath } = workspaceContext;
 
   const workspace = new Workspace();
   const connectionsProvider = new ConnectionsProvider(workspace);
@@ -38,29 +39,31 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.window.registerTreeDataProvider('notes.notesList', notesListProvider)
   );
 
-  const shadowRepo = new ShadowRepo({
-    projectPath,
-    shadowPath,
+  let shadowRepo = new ShadowRepo({
+    projectPath: ctx.projectPath,
+    shadowPath: ctx.shadowPath,
     syncMode: 'branch-mirror',
     defaultBranch: config.get<string>('shadowRepo.defaultBranch', 'main'),
   });
 
   let scannerDisposable: vscode.Disposable | undefined;
+  let branchWatcherDisposable: vscode.Disposable | undefined;
+
+  context.subscriptions.push({
+    dispose: () => {
+      scannerDisposable?.dispose();
+      branchWatcherDisposable?.dispose();
+    },
+  });
 
   const restartScanner = () => {
     scannerDisposable?.dispose();
     workspace.clear(false);
     scannerDisposable = activateWorkspaceScanner(
       workspace,
-      getScannerRoots(projectPath, shadowPath)
+      getScannerRoots(ctx!.projectPath, ctx!.shadowPath)
     );
   };
-
-  context.subscriptions.push({
-    dispose: () => {
-      scannerDisposable?.dispose();
-    },
-  });
 
   const initializeNotesWorkspace = () => {
     try {
@@ -68,7 +71,7 @@ export function activate(context: vscode.ExtensionContext) {
         shadowRepo.init();
       }
 
-      ensureShadowWorkspaceFolder(projectPath, shadowPath);
+      ensureShadowWorkspaceFolder(ctx!.projectPath, ctx!.shadowPath);
       restartScanner();
       shadowRepo.sync();
     } catch (error) {
@@ -78,32 +81,43 @@ export function activate(context: vscode.ExtensionContext) {
     }
   };
 
-  if (!shadowRepo.isInitialized()) {
-    const initAction = 'Initialize';
-    vscode.window
-      .showInformationMessage(
-        `Notes: No notes repo found for "${projectPath}". Initialize one?`,
-        initAction
-      )
-      .then(selection => {
-        if (selection === initAction) {
-          initializeNotesWorkspace();
-          vscode.window.showInformationMessage(
-            `Notes: Initialized at ${shadowPath}`
-          );
-        }
-      });
-  } else {
-    initializeNotesWorkspace();
-  }
+  const startBranchWatcher = () => {
+    branchWatcherDisposable?.dispose();
+    branchWatcherDisposable = activateBranchWatcher(
+      shadowRepo,
+      ctx!.projectPath,
+      restartScanner
+    );
+  };
 
-  context.subscriptions.push(
-    activateBranchWatcher(shadowRepo, projectPath, restartScanner)
-  );
+  const initializeOrPrompt = () => {
+    if (!shadowRepo.isInitialized()) {
+      const initAction = 'Initialize';
+      vscode.window
+        .showInformationMessage(
+          `Notes: No notes repo found for "${ctx!.projectPath}". Initialize one?`,
+          initAction
+        )
+        .then(selection => {
+          if (selection === initAction) {
+            initializeNotesWorkspace();
+            startBranchWatcher();
+            vscode.window.showInformationMessage(
+              `Notes: Initialized at ${ctx!.shadowPath}`
+            );
+          }
+        });
+    } else {
+      initializeNotesWorkspace();
+      startBranchWatcher();
+    }
+  };
+
+  initializeOrPrompt();
 
   context.subscriptions.push(
     vscode.workspace.onDidSaveTextDocument(doc => {
-      if (!doc.uri.fsPath.startsWith(shadowPath)) return;
+      if (!doc.uri.fsPath.startsWith(ctx!.shadowPath)) return;
       if (!doc.uri.fsPath.endsWith('.md')) return;
 
       const currentConfig = vscode.workspace.getConfiguration('notes');
@@ -114,7 +128,7 @@ export function activate(context: vscode.ExtensionContext) {
     })
   );
 
-  activateCommands(context, shadowPath, workspace);
+  activateCommands(context, () => ctx!.shadowPath, workspace);
   context.subscriptions.push(CanvasEditorProvider.register(context, workspace));
 }
 
@@ -134,52 +148,14 @@ function resolveWorkspaceContext(
   }
 
   const configuredShadowPath = config.get<string>('shadowRepo.path', '');
-  const detectedShadowFolder = workspaceFolders.find(folder =>
-    isShadowRepoRoot(folder.uri.fsPath)
-  );
-
-  if (detectedShadowFolder) {
-    const shadowPath = detectedShadowFolder.uri.fsPath;
-    const shadowConfig = readShadowRepoConfig(shadowPath);
-    const projectPath = shadowConfig?.projectPath;
-
-    if (projectPath) {
-      return { projectPath, shadowPath };
-    }
-  }
-
-  const projectFolder =
-    workspaceFolders.find(folder => !isShadowRepoRoot(folder.uri.fsPath)) ??
-    workspaceFolders[0];
 
   return {
-    projectPath: projectFolder.uri.fsPath,
+    projectPath: ACTIVE_PROJECT_PATH,
     shadowPath: resolveShadowPath(
-      projectFolder.uri.fsPath,
+      ACTIVE_PROJECT_PATH,
       configuredShadowPath || undefined
     ),
   };
-}
-
-function readShadowRepoConfig(
-  shadowPath: string
-): { projectPath?: string } | null {
-  const configPath = path.join(shadowPath, '.notes-config.json');
-  if (!fs.existsSync(configPath)) {
-    return null;
-  }
-
-  try {
-    return JSON.parse(fs.readFileSync(configPath, 'utf-8')) as {
-      projectPath?: string;
-    };
-  } catch {
-    return null;
-  }
-}
-
-function isShadowRepoRoot(folderPath: string): boolean {
-  return fs.existsSync(path.join(folderPath, '.notes-config.json'));
 }
 
 function ensureShadowWorkspaceFolder(
