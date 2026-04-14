@@ -156,13 +156,6 @@ export function activateCommands(
     )
   );
 
-  // Show Graph (placeholder)
-  context.subscriptions.push(
-    vscode.commands.registerCommand('notes.showGraph', () => {
-      vscode.window.showInformationMessage('Notes: Graph view coming soon');
-    })
-  );
-
   // New Canvas
   context.subscriptions.push(
     vscode.commands.registerCommand('notes.newCanvas', async () => {

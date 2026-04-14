@@ -9,7 +9,13 @@ import { activateCommands } from './features/commands/note-commands';
 import { ConnectionsProvider } from './features/panels/connections-panel';
 import { NotesListProvider } from './features/panels/notes-list-panel';
 import { TagsProvider } from './features/panels/tags-panel';
+import { OrphansProvider } from './features/panels/orphans-panel';
 import { CanvasEditorProvider } from './features/canvas/canvas-provider';
+import { activateGraphPanel } from './features/graph/graph-panel';
+import { WikilinkCompletionProvider } from './features/completion/wikilink-completion';
+import { activateLinkRenameSync } from './features/rename/link-rename-sync';
+import { NotesWorkspaceSymbolProvider, NotesDocumentSymbolProvider } from './features/symbols/notes-symbols';
+import { activateMarkdownPreview } from './features/preview/markdown-preview';
 
 // TODO: make this dynamic once multi-root workspace detection is reliable
 const ACTIVE_PROJECT_PATH = '/home/rnechamk/web-dev/repos/website';
@@ -26,17 +32,17 @@ export function activate(context: vscode.ExtensionContext) {
   const connectionsProvider = new ConnectionsProvider(workspace);
   const tagsProvider = new TagsProvider(workspace);
   const notesListProvider = new NotesListProvider(workspace);
+  const orphansProvider = new OrphansProvider(workspace);
 
   context.subscriptions.push(
     connectionsProvider,
     tagsProvider,
     notesListProvider,
-    vscode.window.registerTreeDataProvider(
-      'notes.connections',
-      connectionsProvider
-    ),
+    orphansProvider,
+    vscode.window.registerTreeDataProvider('notes.connections', connectionsProvider),
     vscode.window.registerTreeDataProvider('notes.tags', tagsProvider),
-    vscode.window.registerTreeDataProvider('notes.notesList', notesListProvider)
+    vscode.window.registerTreeDataProvider('notes.notesList', notesListProvider),
+    vscode.window.registerTreeDataProvider('notes.orphans', orphansProvider)
   );
 
   let shadowRepo = new ShadowRepo({
@@ -130,6 +136,37 @@ export function activate(context: vscode.ExtensionContext) {
 
   activateCommands(context, () => ctx!.shadowPath, workspace);
   context.subscriptions.push(CanvasEditorProvider.register(context, workspace));
+
+  // Graph panel (replaces the placeholder showGraph command registered inside activateCommands)
+  activateGraphPanel(context, workspace);
+
+  // Wikilink completion
+  context.subscriptions.push(
+    vscode.languages.registerCompletionItemProvider(
+      'markdown',
+      new WikilinkCompletionProvider(workspace),
+      '[' // trigger on second [ after the first
+    )
+  );
+
+  // Link rename sync
+  activateLinkRenameSync(context, workspace, () => ctx!.shadowPath);
+
+  // Workspace + document symbol search
+  context.subscriptions.push(
+    vscode.languages.registerWorkspaceSymbolProvider(new NotesWorkspaceSymbolProvider(workspace)),
+    vscode.languages.registerDocumentSymbolProvider('markdown', new NotesDocumentSymbolProvider(workspace))
+  );
+
+  // Markdown preview enhancements (hover, definition, code lens)
+  activateMarkdownPreview(context, workspace);
+
+  // Focus connections panel command (used by code lens)
+  context.subscriptions.push(
+    vscode.commands.registerCommand('notes.connections.focus', () => {
+      vscode.commands.executeCommand('workbench.view.extension.notes-explorer');
+    })
+  );
 }
 
 export function deactivate() {}

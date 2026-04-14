@@ -17,6 +17,7 @@
     "onView:notes.connections",
     "onView:notes.tags",
     "onView:notes.notesList",
+    "onView:notes.orphans",
     "onCustomEditor:notes.canvasEditor"
   ],
   "main": "./out/extension.js",
@@ -49,6 +50,10 @@
       {
         "command": "notes.newCanvas",
         "title": "Notes: New Canvas"
+      },
+      {
+        "command": "notes.connections.focus",
+        "title": "Notes: Focus Connections Panel"
       }
     ],
     "customEditors": [
@@ -85,6 +90,10 @@
         {
           "id": "notes.notesList",
           "name": "Notes"
+        },
+        {
+          "id": "notes.orphans",
+          "name": "Orphans & Placeholders"
         }
       ]
     },

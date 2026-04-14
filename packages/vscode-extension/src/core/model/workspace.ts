@@ -102,6 +102,26 @@ export class Workspace {
     return backlinks;
   }
 
+  getOrphans(): Resource[] {
+    return this.list().filter(resource => this.getBacklinks(resource.uri).length === 0);
+  }
+
+  getPlaceholders(): string[] {
+    const seen = new Set<string>();
+    const placeholders: string[] = [];
+    for (const resource of this.resources.values()) {
+      for (const link of resource.links) {
+        if (link.type !== 'wikilink') continue;
+        if (seen.has(link.target)) continue;
+        seen.add(link.target);
+        if (!this.find(link.target)) {
+          placeholders.push(link.target);
+        }
+      }
+    }
+    return placeholders;
+  }
+
   private notifyListeners(): void {
     for (const listener of this.listeners) {
       listener();
