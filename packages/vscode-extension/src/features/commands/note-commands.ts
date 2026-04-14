@@ -2,11 +2,43 @@ import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs';
 import dayjs from 'dayjs';
+import { Workspace } from '../../core/model';
 
 export function activateCommands(
   context: vscode.ExtensionContext,
-  notesRoot: string
+  notesRoot: string,
+  workspace: Workspace
 ): void {
+  // Open Note (quick-pick by title)
+  context.subscriptions.push(
+    vscode.commands.registerCommand('notes.openNote', async () => {
+      const resources = workspace.list();
+      if (resources.length === 0) {
+        vscode.window.showInformationMessage('No notes indexed yet.');
+        return;
+      }
+
+      const items = resources
+        .slice()
+        .sort((a, b) => a.title.localeCompare(b.title))
+        .map(r => ({
+          label: r.title,
+          description: path.relative(notesRoot, r.uri.path),
+          filePath: r.uri.path,
+        }));
+
+      const picked = await vscode.window.showQuickPick(items, {
+        placeHolder: 'Select a note to open',
+        matchOnDescription: true,
+      });
+
+      if (!picked) return;
+
+      const doc = await vscode.workspace.openTextDocument(picked.filePath);
+      await vscode.window.showTextDocument(doc);
+    })
+  );
+
   // Create Note
   context.subscriptions.push(
     vscode.commands.registerCommand('notes.createNote', async () => {
@@ -124,6 +156,33 @@ export function activateCommands(
   context.subscriptions.push(
     vscode.commands.registerCommand('notes.showGraph', () => {
       vscode.window.showInformationMessage('Notes: Graph view coming soon');
+    })
+  );
+
+  // New Canvas
+  context.subscriptions.push(
+    vscode.commands.registerCommand('notes.newCanvas', async () => {
+      const name = await vscode.window.showInputBox({
+        prompt: 'Canvas name',
+        placeHolder: 'my-canvas',
+      });
+      if (!name) return;
+
+      const filename =
+        name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.canvas';
+      const filePath = path.join(notesRoot, filename);
+
+      if (fs.existsSync(filePath)) {
+        const doc = await vscode.workspace.openTextDocument(filePath);
+        await vscode.window.showTextDocument(doc);
+        return;
+      }
+
+      const empty = JSON.stringify({ nodes: [], edges: [] }, null, 2);
+      fs.writeFileSync(filePath, empty);
+
+      const doc = await vscode.workspace.openTextDocument(filePath);
+      await vscode.window.showTextDocument(doc);
     })
   );
 }

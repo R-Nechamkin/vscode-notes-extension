@@ -4,6 +4,7 @@ import { initCommand } from './commands/init';
 import { syncCommand } from './commands/sync';
 import { statusCommand } from './commands/status';
 import { newCommand } from './commands/new';
+import { openCommand } from './commands/open';
 import { importCommand } from './commands/import';
 import { dailyCommand } from './commands/daily';
 
@@ -16,6 +17,7 @@ const commands: Record<string, (args: string[]) => void> = {
   sync: syncCommand,
   status: statusCommand,
   new: newCommand,
+  open: openCommand,
   import: importCommand,
   daily: dailyCommand,
 };
@@ -45,6 +47,7 @@ Commands:
   sync                   Sync notes branch to match the project branch
   status                 Show current sync status
   new [title]            Create a new note
+  open <title>           Open an existing note by name
   import <file-path>     Move an existing Markdown file into notes
   daily                  Create/open today's daily note
 

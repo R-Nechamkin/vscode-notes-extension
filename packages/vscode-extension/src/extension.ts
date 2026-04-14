@@ -9,6 +9,7 @@ import { activateCommands } from './features/commands/note-commands';
 import { ConnectionsProvider } from './features/panels/connections-panel';
 import { NotesListProvider } from './features/panels/notes-list-panel';
 import { TagsProvider } from './features/panels/tags-panel';
+import { CanvasEditorProvider } from './features/canvas/canvas-provider';
 
 export function activate(context: vscode.ExtensionContext) {
   const config = vscode.workspace.getConfiguration('notes');
@@ -96,7 +97,9 @@ export function activate(context: vscode.ExtensionContext) {
     initializeNotesWorkspace();
   }
 
-  context.subscriptions.push(activateBranchWatcher(shadowRepo, projectPath, restartScanner));
+  context.subscriptions.push(
+    activateBranchWatcher(shadowRepo, projectPath, restartScanner)
+  );
 
   context.subscriptions.push(
     vscode.workspace.onDidSaveTextDocument(doc => {
@@ -104,13 +107,15 @@ export function activate(context: vscode.ExtensionContext) {
       if (!doc.uri.fsPath.endsWith('.md')) return;
 
       const currentConfig = vscode.workspace.getConfiguration('notes');
-      if (!currentConfig.get<boolean>('shadowRepo.autoCommitOnSave', false)) return;
+      if (!currentConfig.get<boolean>('shadowRepo.autoCommitOnSave', false))
+        return;
 
       shadowRepo.autoCommit(`auto: save ${path.basename(doc.uri.fsPath)}`);
     })
   );
 
-  activateCommands(context, shadowPath);
+  activateCommands(context, shadowPath, workspace);
+  context.subscriptions.push(CanvasEditorProvider.register(context, workspace));
 }
 
 export function deactivate() {}

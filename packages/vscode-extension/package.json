@@ -13,13 +13,19 @@
   ],
   "activationEvents": [
     "workspaceContains:**/*.md",
+    "workspaceContains:**/*.canvas",
     "onView:notes.connections",
     "onView:notes.tags",
-    "onView:notes.notesList"
+    "onView:notes.notesList",
+    "onCustomEditor:notes.canvasEditor"
   ],
   "main": "./out/extension.js",
   "contributes": {
     "commands": [
+      {
+        "command": "notes.openNote",
+        "title": "Notes: Open Note"
+      },
       {
         "command": "notes.openDailyNote",
         "title": "Notes: Open Daily Note"
@@ -39,6 +45,22 @@
       {
         "command": "notes.syncBranch",
         "title": "Notes: Sync Branch"
+      },
+      {
+        "command": "notes.newCanvas",
+        "title": "Notes: New Canvas"
+      }
+    ],
+    "customEditors": [
+      {
+        "viewType": "notes.canvasEditor",
+        "displayName": "Notes Canvas",
+        "selector": [
+          {
+            "filenamePattern": "*.canvas"
+          }
+        ],
+        "priority": "default"
       }
     ],
     "viewsContainers": {
