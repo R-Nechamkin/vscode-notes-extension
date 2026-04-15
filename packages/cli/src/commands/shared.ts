@@ -119,7 +119,7 @@ export class ShadowRepoCLI {
     if (branches.includes(projectBranch)) {
       this.git('checkout', projectBranch);
     } else {
-      this.git('checkout', '-b', projectBranch);
+      this.git('checkout', '-b', projectBranch, 'main');
     }
 
     return { switched: true, from: shadowBranch, to: projectBranch };
