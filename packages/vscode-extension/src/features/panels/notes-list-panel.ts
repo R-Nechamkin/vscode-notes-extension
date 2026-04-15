@@ -73,6 +73,8 @@ class NotesListItem extends vscode.TreeItem {
     }
 
     this.description = path.basename(resource.uri.path);
+    this.resourceUri = vscode.Uri.file(resource.uri.path);
+    this.contextValue = 'note';
     this.command = {
       command: 'vscode.open',
       title: 'Open Note',

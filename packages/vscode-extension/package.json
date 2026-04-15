@@ -66,9 +66,21 @@
       {
         "command": "notes.commit",
         "title": "Notes: Commit"
+      },
+      {
+        "command": "notes.deleteNote",
+        "title": "Delete Note",
+        "icon": "$(trash)"
       }
     ],
     "menus": {
+      "view/item/context": [
+        {
+          "command": "notes.deleteNote",
+          "when": "view == notes.notesList && viewItem == note",
+          "group": "notes@1"
+        }
+      ],
       "explorer/context": [
         {
           "command": "notes.canvasExplode",
