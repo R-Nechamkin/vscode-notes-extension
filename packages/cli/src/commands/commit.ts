@@ -5,11 +5,6 @@ export function commitCommand(args: string[]): void {
 
   const shadowRepo = getShadowRepo(process.cwd());
 
-  if (!shadowRepo.isInitialized()) {
-    console.error('Error: Notes repo not initialized. Run "notes init" first.');
-    process.exit(1);
-  }
-
   const committed = shadowRepo.autoCommit(message);
 
   if (committed) {

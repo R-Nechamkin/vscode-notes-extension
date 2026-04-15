@@ -134,10 +134,6 @@ export class ShadowRepoCLI {
   }
 
   gitPassthrough(command: string, args: string[]): number {
-    if (!this.isInitialized()) {
-      console.error(`Unknown command: ${command}`);
-      return 1;
-    }
     const result = cp.spawnSync('git', [command, ...args], {
       cwd: this.config.shadowPath,
       stdio: 'inherit',

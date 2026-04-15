@@ -7,11 +7,6 @@ export function dailyCommand(_args: string[]): void {
   const config = resolveConfig(process.cwd());
   const shadowRepo = getShadowRepo(process.cwd());
 
-  if (!shadowRepo.isInitialized()) {
-    console.error('Error: Notes repo not initialized. Run "notes init" first.');
-    process.exit(1);
-  }
-
   const dailyDir = path.join(config.shadowPath, 'daily');
   fs.mkdirSync(dailyDir, { recursive: true });
 

@@ -34,9 +34,19 @@ if (!command || command === '--help' || command === '-h') {
   process.exit(0);
 }
 
+const INIT_NOT_REQUIRED = new Set(['init', 'status']);
+
 const handler = commands[command];
+
+const shadowRepo = getShadowRepo(process.cwd());
+
+if (!INIT_NOT_REQUIRED.has(command) && !shadowRepo.isInitialized()) {
+  console.error('Error: Notes repo not initialized. Run "notes init" first.');
+  process.exit(1);
+}
+
 if (!handler) {
-  const status = getShadowRepo(process.cwd()).gitPassthrough(command, rest);
+  const status = shadowRepo.gitPassthrough(command, rest);
   process.exit(status);
 }
 

@@ -13,11 +13,6 @@ export function newCommand(args: string[]): void {
   const config = resolveConfig(process.cwd());
   const shadowRepo = getShadowRepo(process.cwd());
 
-  if (!shadowRepo.isInitialized()) {
-    console.error('Error: Notes repo not initialized. Run "notes init" first.');
-    process.exit(1);
-  }
-
   const filename = title.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.md';
   const filePath = path.join(config.shadowPath, filename);
 
