@@ -10,6 +10,7 @@ import { dailyCommand } from './commands/daily';
 import { searchCommand } from './commands/search';
 import { listCommand } from './commands/list';
 import { commitCommand } from './commands/commit';
+import { getShadowRepo } from './commands/shared';
 
 const args = process.argv.slice(2);
 const command = args[0];
@@ -35,9 +36,8 @@ if (!command || command === '--help' || command === '-h') {
 
 const handler = commands[command];
 if (!handler) {
-  console.error(`Unknown command: ${command}`);
-  printHelp();
-  process.exit(1);
+  const status = getShadowRepo(process.cwd()).gitPassthrough(command, rest);
+  process.exit(status);
 }
 
 handler(rest);
@@ -60,6 +60,7 @@ Commands:
   list [--tag <tag>]           List notes, optionally filtered by tag
        [--branch <branch>]     List notes on a specific branch
   commit [message]             Commit current note changes
+  <git-command> [args...]      Pass through any git command to the notes repo
 
 Options:
   --help, -h                   Show this help

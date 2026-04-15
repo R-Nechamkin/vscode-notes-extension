@@ -133,6 +133,18 @@ export class ShadowRepoCLI {
       .filter(b => b.length > 0);
   }
 
+  gitPassthrough(command: string, args: string[]): number {
+    if (!this.isInitialized()) {
+      console.error(`Unknown command: ${command}`);
+      return 1;
+    }
+    const result = cp.spawnSync('git', [command, ...args], {
+      cwd: this.config.shadowPath,
+      stdio: 'inherit',
+    });
+    return result.status ?? 0;
+  }
+
   private git(...args: string[]): string {
     return cp.execFileSync('git', args, {
       cwd: this.config.shadowPath,
