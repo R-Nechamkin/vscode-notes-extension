@@ -14,7 +14,10 @@ import { CanvasEditorProvider } from './features/canvas/canvas-provider';
 import { activateGraphPanel } from './features/graph/graph-panel';
 import { WikilinkCompletionProvider } from './features/completion/wikilink-completion';
 import { activateLinkRenameSync } from './features/rename/link-rename-sync';
-import { NotesWorkspaceSymbolProvider, NotesDocumentSymbolProvider } from './features/symbols/notes-symbols';
+import {
+  NotesWorkspaceSymbolProvider,
+  NotesDocumentSymbolProvider,
+} from './features/symbols/notes-symbols';
 import { activateMarkdownPreview } from './features/preview/markdown-preview';
 
 // TODO: make this dynamic once multi-root workspace detection is reliable
@@ -39,9 +42,15 @@ export function activate(context: vscode.ExtensionContext) {
     tagsProvider,
     notesListProvider,
     orphansProvider,
-    vscode.window.registerTreeDataProvider('notes.connections', connectionsProvider),
+    vscode.window.registerTreeDataProvider(
+      'notes.connections',
+      connectionsProvider
+    ),
     vscode.window.registerTreeDataProvider('notes.tags', tagsProvider),
-    vscode.window.registerTreeDataProvider('notes.notesList', notesListProvider),
+    vscode.window.registerTreeDataProvider(
+      'notes.notesList',
+      notesListProvider
+    ),
     vscode.window.registerTreeDataProvider('notes.orphans', orphansProvider)
   );
 
@@ -134,7 +143,7 @@ export function activate(context: vscode.ExtensionContext) {
     })
   );
 
-  activateCommands(context, () => ctx!.shadowPath, workspace);
+  activateCommands(context, () => ctx!.shadowPath, workspace, shadowRepo);
   context.subscriptions.push(CanvasEditorProvider.register(context, workspace));
 
   // Graph panel (replaces the placeholder showGraph command registered inside activateCommands)
@@ -154,8 +163,13 @@ export function activate(context: vscode.ExtensionContext) {
 
   // Workspace + document symbol search
   context.subscriptions.push(
-    vscode.languages.registerWorkspaceSymbolProvider(new NotesWorkspaceSymbolProvider(workspace)),
-    vscode.languages.registerDocumentSymbolProvider('markdown', new NotesDocumentSymbolProvider(workspace))
+    vscode.languages.registerWorkspaceSymbolProvider(
+      new NotesWorkspaceSymbolProvider(workspace)
+    ),
+    vscode.languages.registerDocumentSymbolProvider(
+      'markdown',
+      new NotesDocumentSymbolProvider(workspace)
+    )
   );
 
   // Markdown preview enhancements (hover, definition, code lens)

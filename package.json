@@ -13,7 +13,8 @@
     "test": "yarn workspace notes-vscode test",
     "lint": "yarn workspace @notes/cli lint && yarn workspace notes-vscode lint",
     "package-extension": "yarn workspace notes-vscode package-extension",
-    "install-extension": "yarn workspace notes-vscode install-extension"
+    "install-extension": "yarn workspace notes-vscode install-extension",
+    "deploy-extension": "yarn package-extension && yarn install-extension"
   },
   "engines": {
     "node": ">=22"

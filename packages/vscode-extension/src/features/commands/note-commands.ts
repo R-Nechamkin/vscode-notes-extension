@@ -3,6 +3,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import dayjs from 'dayjs';
 import { Workspace } from '../../core/model';
+import { ShadowRepo } from '../../services/shadow-repo';
 import type {
   CanvasDocument,
   CanvasTextNode,
@@ -12,7 +13,8 @@ import type {
 export function activateCommands(
   context: vscode.ExtensionContext,
   getNotesRoot: () => string,
-  workspace: Workspace
+  workspace: Workspace,
+  shadowRepo: ShadowRepo
 ): void {
   // Open Note (quick-pick by title)
   context.subscriptions.push(
@@ -343,6 +345,32 @@ export function activateCommands(
 
       const doc = await vscode.workspace.openTextDocument(canvasPath);
       await vscode.window.showTextDocument(doc);
+    })
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand('notes.commit', async () => {
+      if (!shadowRepo.isInitialized()) {
+        vscode.window.showErrorMessage(
+          'Notes: Not initialized. Run Notes: Initialize first.'
+        );
+        return;
+      }
+
+      const message = await vscode.window.showInputBox({
+        prompt: 'Commit message (optional)',
+        placeHolder: 'Leave blank for auto-generated message',
+      });
+
+      if (message === undefined) return;
+
+      const committed = shadowRepo.autoCommit(message || undefined);
+
+      if (committed) {
+        vscode.window.showInformationMessage('Notes: Committed.');
+      } else {
+        vscode.window.showInformationMessage('Notes: Nothing to commit.');
+      }
     })
   );
 }
