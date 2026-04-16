@@ -43,7 +43,7 @@ See [implementation_plan.md](docs/workshop/implementation_plan.md) for the full 
 
 ### Prerequisites
 
-- Node.js 22+ (see `.nvmrc`)
+- Node.js 22+
 - Git
 - VS Code 1.110+
 
@@ -53,33 +53,37 @@ From the monorepo root:
 
 ```bash
 cd packages/cli
-yarn install
-yarn build
 npm link
 ```
 
-Then initialize your project:
+> `out/index.js` is already pre-built. Only run `yarn build` if you've made changes to the CLI source.
+
+Verify it's working:
+
+```bash
+notes --help
+```
+
+### Initialize a project
+
+Run this from the **root of your project** (or workspace root if using a multi-root workspace):
 
 ```bash
 cd ~/path/to/your/project
 notes init
 ```
 
-This creates `~/.notes/<project-name>/` with the branch-mirrored notes structure.
+This creates `~/.notes/<project-name>/` with the branch-mirrored notes structure. **The VS Code extension requires this step before commands like "Create Note" will work.**
 
 ### Install the VS Code Extension
 
-From the extension package:
+From the monorepo root:
 
 ```bash
-cd packages/vscode-extension
-yarn install
-yarn build
-yarn package-extension
-yarn install-extension
+yarn deploy-extension
 ```
 
-Open your project in VS Code. You'll see a notebook icon in the activity bar — click it to open the Notes panel.
+This builds the `.vsix` and installs it into VS Code in one step. Reload VS Code after it completes — you'll see a notebook icon in the activity bar.
 
 ---
 
