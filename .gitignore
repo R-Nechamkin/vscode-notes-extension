@@ -4,3 +4,5 @@ dist/
 *.vsix
 .DS_Store
 *.js.map
+
+coverage/

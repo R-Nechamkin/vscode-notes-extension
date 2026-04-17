@@ -31,19 +31,7 @@ export function listCommand(args: string[]): void {
     return;
   }
 
-  const rows: Array<{ rel: string; title: string }> = [];
-
-  for (const file of files) {
-    const rel = path.relative(config.shadowPath, file);
-    const title = extractTitle(file) ?? path.basename(file, '.md');
-
-    if (tagFilter !== undefined) {
-      const tags = extractTags(file);
-      if (!tags.some(t => t.toLowerCase() === tagFilter)) continue;
-    }
-
-    rows.push({ rel, title });
-  }
+  const rows = getNoteSummaries(files, config.shadowPath, tagFilter);
 
   if (rows.length === 0) {
     console.log('No notes found.');
@@ -54,6 +42,26 @@ export function listCommand(args: string[]): void {
   for (const { rel, title } of rows) {
     console.log(`${rel.padEnd(colWidth)}${title}`);
   }
+}
+
+export function getNoteSummaries(
+  files: string[],
+  shadowPath: string,
+  tagFilter?: string
+): Array<{ rel: string; title: string }> {
+  const rows: Array<{ rel: string; title: string }> = [];
+  for (const file of files) {
+    const rel = path.relative(shadowPath, file);
+    const title = extractTitle(file) ?? path.basename(file, '.md');
+
+    if (tagFilter !== undefined) {
+      const tags = extractTags(file);
+      if (!tags.some(t => t.toLowerCase() === tagFilter)) continue;
+    }
+
+    rows.push({ rel, title });
+  }
+  return rows;
 }
 
 function listBranch(shadowPath: string, branch: string): void {
@@ -84,7 +92,7 @@ function listBranch(shadowPath: string, branch: string): void {
   }
 }
 
-function extractTitle(filePath: string): string | undefined {
+export function extractTitle(filePath: string): string | undefined {
   try {
     const content = fs.readFileSync(filePath, 'utf-8');
     const lines = content.split('\n').slice(0, 20);
@@ -114,7 +122,7 @@ function extractTitle(filePath: string): string | undefined {
   }
 }
 
-function extractTags(filePath: string): string[] {
+export function extractTags(filePath: string): string[] {
   try {
     const content = fs.readFileSync(filePath, 'utf-8');
     const lines = content.split('\n');

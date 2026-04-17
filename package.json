@@ -10,7 +10,9 @@
     "build": "yarn workspace @notes/cli build && yarn workspace notes-vscode build",
     "clean": "yarn workspace @notes/cli clean && yarn workspace notes-vscode clean",
     "watch": "yarn workspace notes-vscode watch",
-    "test": "yarn workspace notes-vscode test",
+    "test": "jest",
+    "test:all": "yarn test && yarn workspace notes-vscode test",
+    "test:coverage": "jest --coverage",
     "lint": "yarn workspace @notes/cli lint && yarn workspace notes-vscode lint",
     "package-extension": "yarn workspace notes-vscode package-extension",
     "install-extension": "yarn workspace notes-vscode install-extension",
@@ -27,6 +29,13 @@
     "trailingComma": "es5"
   },
   "devDependencies": {
-    "esbuild": "^0.28.0"
+    "@jest/globals": "^29.0.0",
+    "@types/jest": "^29.0.0",
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.28.0",
+    "jest": "^29.0.0",
+    "ts-jest": "^29.0.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.0"
   }
 }
