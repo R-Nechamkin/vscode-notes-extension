@@ -52,34 +52,42 @@ describe('splitCommand', () => {
 describe('scoreMatch', () => {
   const shadowPath = '/home/user/.notes/myapp';
 
-  it('returns 3 for exact basename match', () => {
+  it('returns 300 for exact basename match at root', () => {
     expect(scoreMatch(`${shadowPath}/my-note.md`, shadowPath, 'my-note')).toBe(
-      3
+      300
     );
   });
 
-  it('returns 3 for exact title match (dashes replaced by spaces)', () => {
+  it('returns 300 for exact title match at root (dashes replaced by spaces)', () => {
     expect(scoreMatch(`${shadowPath}/my-note.md`, shadowPath, 'my note')).toBe(
-      3
+      300
     );
   });
 
-  it('returns 2 for prefix match on basename', () => {
-    expect(scoreMatch(`${shadowPath}/my-note.md`, shadowPath, 'my-n')).toBe(2);
+  it('returns 200 for prefix match on basename at root', () => {
+    expect(scoreMatch(`${shadowPath}/my-note.md`, shadowPath, 'my-n')).toBe(200);
   });
 
-  it('returns 2 for prefix match on title', () => {
-    expect(scoreMatch(`${shadowPath}/my-note.md`, shadowPath, 'my n')).toBe(2);
+  it('returns 200 for prefix match on title at root', () => {
+    expect(scoreMatch(`${shadowPath}/my-note.md`, shadowPath, 'my n')).toBe(200);
   });
 
-  it('returns 1 for substring match in relative path', () => {
+  it('returns 99 for substring match in relative path at depth 2', () => {
     expect(scoreMatch(`${shadowPath}/sub/my-note.md`, shadowPath, 'sub')).toBe(
-      1
+      99
     );
   });
 
   it('returns 0 when there is no match', () => {
     expect(scoreMatch(`${shadowPath}/my-note.md`, shadowPath, 'zzz')).toBe(0);
+  });
+
+  it('penalizes deeper files — same tier scores lower at greater depth', () => {
+    const root = scoreMatch(`${shadowPath}/my-note.md`, shadowPath, 'my-note');
+    const nested = scoreMatch(`${shadowPath}/sub/my-note.md`, shadowPath, 'my-note');
+    expect(root).toBeGreaterThan(nested);
+    // Both are still in the exact-match tier (200–300 range)
+    expect(nested).toBeGreaterThan(200);
   });
 });
 

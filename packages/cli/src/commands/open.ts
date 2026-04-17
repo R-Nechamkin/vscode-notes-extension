@@ -121,10 +121,13 @@ export function scoreMatch(
   const relative = path.relative(shadowPath, filePath).toLowerCase();
   const basename = path.basename(filePath, '.md').toLowerCase();
   const title = basename.replace(/-/g, ' ');
+  const depth = relative.split(path.sep).length;
+  const depthPenalty = depth - 1;
 
-  if (basename === query || title === query) return 3;
-  if (basename.startsWith(query) || title.startsWith(query)) return 2;
-  if (relative.includes(query)) return 1;
+  if (basename === query || title === query) return 300 - depthPenalty;
+  if (basename.startsWith(query) || title.startsWith(query))
+    return 200 - depthPenalty;
+  if (relative.includes(query)) return 100 - depthPenalty;
   return 0;
 }
 
