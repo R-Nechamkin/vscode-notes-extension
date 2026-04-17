@@ -19,20 +19,11 @@ export function openCommand(args: string[]): void {
   let match: string | undefined;
 
   if (query) {
-    const scored = mdFiles
-      .map(file => ({
-        file,
-        score: scoreMatch(file, config.shadowPath, query),
-      }))
-      .filter(entry => entry.score > 0)
-      .sort((a, b) => b.score - a.score);
-
-    if (scored.length === 0) {
+    match = getBestMatchFile(mdFiles, config.shadowPath, query);
+    if (!match) {
       console.error(`No notes matching "${args.join(' ')}".`);
       process.exit(1);
     }
-
-    match = scored[0].file;
   } else {
     console.error('Usage: notes open <title>');
     process.exit(1);
@@ -72,7 +63,7 @@ function openInEditor(filePath: string): void {
   }
 }
 
-function splitCommand(command: string): string[] {
+export function splitCommand(command: string): string[] {
   const parts: string[] = [];
   let current = '';
   let quote: 'single' | 'double' | null = null;
@@ -122,7 +113,7 @@ function splitCommand(command: string): string[] {
   return parts;
 }
 
-function scoreMatch(
+export function scoreMatch(
   filePath: string,
   shadowPath: string,
   query: string
@@ -135,4 +126,20 @@ function scoreMatch(
   if (basename.startsWith(query) || title.startsWith(query)) return 2;
   if (relative.includes(query)) return 1;
   return 0;
+}
+
+export function getBestMatchFile(
+  mdFiles: string[],
+  shadowPath: string,
+  query: string
+): string | undefined {
+  const scored = mdFiles
+    .map(file => ({
+      file,
+      score: scoreMatch(file, shadowPath, query),
+    }))
+    .filter(entry => entry.score > 0)
+    .sort((a, b) => b.score - a.score);
+
+  return scored[0]?.file;
 }
