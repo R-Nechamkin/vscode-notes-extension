@@ -1,38 +1,241 @@
-# User Guide
-## Basic Usage
+# Notes Program — User Guide
 
-### Extension
+A branch-aware developer note-taking tool. Markdown notes stored in a separate shadow Git repository that automatically mirrors your project's Git branch. Write in VS Code, let Copilot read your notes, never lose context when switching branches.
 
-Open the **Command Palette** (`Ctrl+Shift+P`) and search for `Notes`:
+---
+
+## Table of Contents
+
+- [Setup](#setup)
+- [Note Format](#note-format)
+- [VS Code Commands](#vs-code-commands)
+- [Activity Bar Panels](#activity-bar-panels)
+- [Status Bar](#status-bar)
+- [Editor Enhancements](#editor-enhancements)
+- [Canvas](#canvas)
+- [Branch Mirroring](#branch-mirroring)
+- [CLI Reference](#cli-reference)
+- [Settings](#settings)
+
+---
+
+## Setup
+
+### Prerequisites
+
+- Node.js 22+
+- Git
+- VS Code 1.110+
+
+### 1. Install the CLI
+
+```bash
+cd packages/cli
+npm link
+```
+
+Verify:
+
+```bash
+notes --help
+```
+
+### 2. Initialize a project
+
+Run from the root of your project (or workspace root for multi-root workspaces):
+
+```bash
+cd ~/path/to/your/project
+notes init
+```
+
+Creates `~/.notes/<project-name>/` — the shadow repo. **The VS Code extension requires this step before commands like "Create Note" will work.**
+
+### 3. Install the VS Code extension
+
+```bash
+yarn deploy-extension
+```
+
+Builds and installs the `.vsix`. Reload VS Code — a notebook icon appears in the activity bar.
+
+---
+
+## Note Format
+
+All notes are plain Markdown with YAML frontmatter:
+
+```markdown
+---
+title: My Note Title
+date: 2026-04-14
+tags: backend, api
+---
+
+# My Note Title
+
+Link to another note with [[note-basename]] or [[note-basename|display text]].
+```
+
+Wikilinks (`[[…]]`) create backlinks tracked automatically across all panels and the graph.
+
+---
+
+## VS Code Commands
+
+Open the Command Palette (`Ctrl+Shift+P`) and search `Notes`:
 
 | Command | Shortcut | Description |
 |---------|----------|-------------|
-| `Notes: Open Daily Note` | `Alt+D` | Create/open today's daily note |
-| `Notes: Create Note` | — | Prompt for a title and create a note |
-| `Notes: Show Graph` | — | View the note connection graph |
-| `Notes: Sync Branch` | — | Manually trigger branch sync |
+| `Notes: Open Note` | — | Quick-pick any indexed note by title and open it |
+| `Notes: Create Note` | — | Prompt for a title, create a new `.md` with YAML frontmatter |
+| `Notes: Open Daily Note` | `Alt+D` | Open or create today's date-stamped note in the `daily/` directory |
+| `Notes: Show Graph` | — | Open an interactive webview showing all note connections |
+| `Notes: Import Markdown File` | — | Move an existing `.md` file into the shadow repo (removes the source) |
+| `Notes: Sync Branch` | — | Manually trigger shadow repo branch sync |
+| `Notes: New Canvas` | — | Create a new `.canvas` file and open it in the canvas editor |
+| `Notes: Canvas Explode` | — | Extract every text node from a canvas into individual `.md` note files |
+| `Notes: Canvas Collect` | — | Multi-select notes and assemble them as file-nodes in a new canvas |
+| `Notes: Commit` | — | Commit shadow repo changes with an optional message |
+| `Notes: Delete Note` | — | Delete a note with confirmation (closes open editor tabs for it) |
+| `Notes: Focus Connections Panel` | — | Bring the Connections panel into view |
 
-The **Status Bar** (bottom-left) shows your current notes branch. Click it to sync manually.
+**Canvas Explode** and **Canvas Collect** are also available via right-click in the Explorer (on `.canvas` and `.md` files respectively).
 
-The **Notes Panel** (activity bar) includes:
-- **Connections**: Backlinks and forward links for the active note
-- **Tags**: All tags across notes
-- **Notes**: Browse all notes in the shadow repo
+---
 
-### CLI
+## Activity Bar Panels
 
-```bash
-# Show current sync state
-notes status
+Click the notebook icon in the activity bar. Four panels:
 
-# Switch notes branch (auto-triggered on project branch change)
-notes sync
+### Connections
 
-# Create a new note
-notes new "API redesign ideas"
+Shows **backlinks** (notes linking to the active note) and **forward links** (notes the active note links to). Refreshes automatically when you switch editor tabs.
 
-# Open today's daily note
-notes daily
+### Tags
+
+Lists every `#tag` across all indexed notes. Each tag is expandable to show notes that use it, sorted alphabetically. Click any note to open it.
+
+### Notes
+
+Browsable list of all notes in the shadow repo. Right-click → **Delete Note** to remove a note with confirmation.
+
+### Orphans & Placeholders
+
+- **Orphans** — Notes that exist but are never linked to by any other note.
+- **Placeholders** — `[[wikilinks]]` that reference a note that doesn't exist yet. Useful for finding broken links or notes you meant to write.
+
+---
+
+## Status Bar
+
+Bottom-left shows `🗒 <branch-name>` reflecting the current notes branch. Click it to manually trigger a sync.
+
+---
+
+## Editor Enhancements
+
+### Wikilink Autocomplete
+
+Type `[[` in any Markdown file to get an autocomplete dropdown of all indexed notes. Inserts `[[basename]]` and shows the note's tags as documentation in the suggestion.
+
+### Hover & Go-to-Definition
+
+- **Hover** over any `[[wikilink]]` → tooltip with the note's title, tags, and up to 5 section headings, plus an "Open note" link.
+- **Ctrl+Click** or `F12` on a `[[wikilink]]` → jump directly to that note file.
+- Both support the `[[target|display text]]` pipe syntax.
+- If the target note doesn't exist, the hover says "note not found".
+
+### Symbol Navigation
+
+- **`Ctrl+T`** (Go to Symbol in Workspace) — surfaces every note title and every section heading across all indexed notes.
+- **`Ctrl+Shift+O`** (Go to Symbol in File) — shows all headings in the currently open note in the breadcrumb and file picker.
+
+### Link Rename Sync
+
+When you rename a `.md` file inside the shadow repo (via F2 or Explorer rename), the extension prompts:
+
+> `"old-name" was renamed to "new-name". Update N note(s) with wikilinks pointing to the old name?`
+
+Choosing **Update Links** rewrites all `[[wikilinks]]` in other notes automatically.
+
+---
+
+## Canvas
+
+`.canvas` files open in a custom visual editor. A canvas contains nodes and edges stored as JSON.
+
+**Node types:**
+- `text` — inline Markdown written directly on the canvas
+- `file` — a reference to an existing `.md` note
+
+### Creating a canvas
+
+`Notes: New Canvas` from the Command Palette. The file opens in the visual editor immediately.
+
+### Canvas Explode
+
+`Notes: Canvas Explode` — converts every `text` node in a canvas into a standalone `.md` file. Files land in a subdirectory named after the canvas (e.g., `my-canvas/`). The first heading becomes the note title. Existing files are not overwritten.
+
+### Canvas Collect
+
+`Notes: Canvas Collect` — multi-select notes from a quick-pick list, name the canvas, and the command creates a `.canvas` file with each selected note as a `file` node arranged in a 3-column grid.
+
+---
+
+## Branch Mirroring
+
+The extension watches `.git/HEAD`. When you switch branches in your project, the shadow repo automatically checks out (or creates) a matching branch:
+
+```
+Project repo                   Shadow notes repo (~/.notes/<project>/)
+
+main ──────────────────────►  main
+feature/my-feature ────────►  feature/my-feature   ← auto-created
+bugfix/header ─────────────►  bugfix/header         ← auto-created
 ```
 
-To see all features, check out the [Features](docs/Features.md) page. Plans for future features are in [Future Plans](docs/Future-Plans.md).
+Each branch's notes are fully independent. Switching back to `main` restores the notes you had on `main`.
+
+Before each auto-sync, uncommitted changes are auto-committed (controlled by `notes.shadowRepo.autoCommit`). A status bar notification confirms every switch.
+
+---
+
+## CLI Reference
+
+All commands run from **your project directory** (not the shadow repo):
+
+| Command | Description |
+|---------|-------------|
+| `notes init` | Initialize the shadow repo for the current project |
+| `notes status` | Show current branch sync state |
+| `notes sync` | Manually mirror the current project branch to the shadow repo |
+| `notes new "My Title"` | Create a new note with YAML frontmatter |
+| `notes daily` | Open or create today's daily note |
+| `notes list` | List all notes in the shadow repo |
+| `notes open` | Interactive picker to open a note in your default editor |
+| `notes search <query>` | Full-text search across all notes |
+| `notes search <query> --tag <tag>` | Full-text search filtered by tag |
+| `notes commit` | Commit shadow repo changes |
+| `notes import <file>` | Import an existing Markdown file into the shadow repo |
+
+---
+
+## Settings
+
+Configure under **Settings → Notes Program** or in `settings.json`:
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| `notes.shadowRepo.path` | `""` | Override shadow repo path. Empty = `~/.notes/<project-name>/` |
+| `notes.shadowRepo.autoSync` | `true` | Auto-sync branch when the project branch changes |
+| `notes.shadowRepo.autoCommit` | `true` | Auto-commit unsaved notes before each branch switch |
+| `notes.shadowRepo.defaultBranch` | `"main"` | Default branch name when creating the shadow repo |
+| `notes.shadowRepo.autoCommitOnSave` | `false` | Commit the shadow repo whenever any note is saved |
+| `notes.files.include` | `["**/*.md"]` | Glob patterns for files to index as notes |
+| `notes.files.exclude` | `["**/node_modules/**", "**/.git/**"]` | Glob patterns to exclude from indexing |
+| `notes.panels.scope` | `"notes"` | `"notes"` = index shadow repo only; `"workspace"` = index all Markdown across every workspace folder |
+| `notes.dailyNote.directory` | `"daily"` | Subdirectory in the shadow repo for daily notes |
+| `notes.dailyNote.filenameFormat` | `"YYYY-MM-DD"` | Filename format for daily notes (dayjs format) |
+| `notes.templates.directory` | `".notes/templates"` | Directory for note templates |
+| `notes.links.format` | `"wikilink"` | Default link format: `"wikilink"` (`[[…]]`) or `"markdown"` (`[…](…)`) |
