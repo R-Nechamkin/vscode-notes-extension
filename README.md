@@ -1,25 +1,24 @@
 # Notes Program
 
-A branch-aware developer note-taking tool that bridges the gap between OneNote's freeform canvas and the developer-centric nature of local Markdown files.
-
-Stay focused on what matters: your code and your thoughts, without context-switching between tools.
+Notes extension for VS Code
 
 ---
 
 ## What's the Problem?
 
-Developers currently face a split experience:
+Writing Markdown notes alongside your code is useful — Copilot can read them, and they stay close to the work they describe. Ideally, those notes would be **branch-scoped**: when you switch branches to work on a different issue, you'd want the notes for *that* issue to appear automatically.
 
-- **OneNote** provides freeform, rich writing and cloud backup, but isolates notes from the codebase and makes them invisible to AI assistants like Copilot.
-- **Local Markdown** integrates with the IDE and works great with AI tools, but lacks spatial/freeform features and sits awkwardly in version control.
+But committing notes directly into your project repository means they get pushed to the remote and become part of the shared codebase — which is not where they belong.
 
-**Notes Program** solves this by combining the best of both: Markdown notes stored in a **separate shadow Git repository** that automatically **mirrors your project's Git branch**. Write naturally in VS Code, let Copilot access your notes, and never lose context when you switch branches.
+**Notes Program** solves this by storing your notes in a **separate shadow Git repository** that automatically mirrors your project's branch. Write naturally in VS Code, let Copilot read your notes, and never lose context when you switch branches.
 
 ---
 
-## Key Features
+Basic guide for features is in [User Guide](docs/User-Guide.md).
+To see all features, check out the [Features](docs/Features.md) page.
+Plans for future features are in [Future Plans](docs/Future-Plans.md).
 
-### Phase 1 — Branch-Aware Notes (Current)
+## Key Features
 
 - **Shadow Git Repository**: Notes live in a separate repo (e.g., `~/.notes/<project>/`), not in your main project.
 - **Automatic Branch Mirroring**: Switch branches in your project → notes automatically sync to the matching branch.
@@ -28,14 +27,7 @@ Developers currently face a split experience:
 - **Backlinks & Graph**: See which notes reference each other.
 - **Daily Notes**: Quick access to date-stamped note files.
 
-### Coming Soon
-
-- **Phase 2**: Freeform canvas (`.canvas` files) for OneNote-style spatial writing.
-- **Phase 3**: More CLI commands (`search`, `list`, `import`).
-- **Phase 4**: OneNote export via `notes push`.
-- **Phase 5**: Code anchors, unified search, MCP server.
-
-See [implementation_plan.md](docs/workshop/implementation_plan.md) for the full roadmap.
+See [Features](docs/Features.md) for the full list.
 
 ---
 
@@ -77,93 +69,13 @@ This creates `~/.notes/<project-name>/` with the branch-mirrored notes structure
 
 ### Install the VS Code Extension
 
-From the monorepo root:
+Go back to the monorepo root:
 
 ```bash
 yarn deploy-extension
 ```
 
 This builds the `.vsix` and installs it into VS Code in one step. Reload VS Code after it completes — you'll see a notebook icon in the activity bar.
-
----
-
-## Usage
-
-### VS Code
-
-Open the **Command Palette** (`Ctrl+Shift+P`) and search for `Notes`:
-
-| Command | Shortcut | Description |
-|---------|----------|-------------|
-| `Notes: Open Daily Note` | `Alt+D` | Create/open today's daily note |
-| `Notes: Create Note` | — | Prompt for a title and create a note |
-| `Notes: Show Graph` | — | View the note connection graph |
-| `Notes: Sync Branch` | — | Manually trigger branch sync |
-
-The **Status Bar** (bottom-left) shows your current notes branch. Click it to sync manually.
-
-The **Notes Panel** (activity bar) includes:
-- **Connections**: Backlinks and forward links for the active note
-- **Tags**: All tags across notes
-- **Notes**: Browse all notes in the shadow repo
-
-### Terminal
-
-```bash
-# Show current sync state
-notes status
-
-# Switch notes branch (auto-triggered on project branch change)
-notes sync
-
-# Create a new note
-notes new "API redesign ideas"
-
-# Open today's daily note
-notes daily
-```
-
-See [user-guide.md](docs/workshop/user-guide.md) for complete documentation.
-
----
-
-## Project Structure
-
-```
-notes-program/
-├── packages/
-│   ├── cli/                          # Terminal tool
-│   │   └── src/commands/
-│   │       ├── init.ts               # Initialize shadow repo
-│   │       ├── sync.ts               # Mirror branch context
-│   │       ├── status.ts             # Show sync status
-│   │       ├── new.ts                # Create a new note
-│   │       └── daily.ts              # Daily note workflow
-│   │
-│   └── vscode-extension/             # VS Code extension
-│       └── src/
-│           ├── core/                 # Platform-agnostic core
-│           │   ├── model/            # Note types, URI, workspace graph
-│           │   └── services/         # Markdown parser
-│           ├── features/
-│           │   ├── commands/         # VS Code commands
-│           │   ├── panels/           # Backlinks, tags, notes tree views
-│           │   └── branch-watcher.ts # .git/HEAD monitoring
-│           └── services/
-│               ├── shadow-repo.ts    # Shadow git repo management
-│               └── workspace-scanner.ts # File watching
-│
-├── docs/
-│   └── workshop/
-│       ├── user-guide.md             # User documentation
-│       ├── project_goals.md          # High-level vision
-│       ├── implementation_plan.md    # Detailed roadmap & architecture
-│       └── implementation_approaches.md # Earlier design exploration
-│
-├── package.json                      # Yarn workspaces root
-├── tsconfig.base.json               # Shared TypeScript config
-└── .nvmrc                           # Node 22
-```
 
 ---
 
@@ -251,32 +163,6 @@ Then reload the VS Code window (`Ctrl+Shift+P` → "Developer: Reload Window").
 
 ---
 
-## Architecture
-
-The project is split into **platform-agnostic core** and **platform-specific shells**:
-
-- **`src/core/`** (no VS Code dependencies)
-  - Data model: `NoteURI`, `Resource`, `Workspace`
-  - Markdown parser for links, tags, frontmatter
-  - Shared by both CLI and extension
-
-- **CLI** (`packages/cli/`)
-  - Headless command-line interface
-  - Reuses core model and shadow repo service
-
-- **VS Code Extension** (`packages/vscode-extension/`)
-  - Commands, panels, webviews
-  - Reuses core model and shadow repo service
-
----
-
-## Next Steps
-
-See [implementation_status.md](~/.notes/website/implementation_status.md) for what's done and what's next.
-
-**Current focus**: Finishing Phase 1 (branch-aware workflow) and then moving to **Phase 2 (canvas support)**.
-
----
 
 ## Configuration
 
@@ -292,15 +178,6 @@ VS Code settings (under **Notes Program** in Settings UI):
 
 ---
 
-## More Information
-
-- [User Guide](docs/workshop/user-guide.md) — How to use Notes Program
-- [Project Goals](docs/workshop/project_goals.md) — Vision and problem statement
-- [Implementation Plan](docs/workshop/implementation_plan.md) — Architecture, roadmap, file structure
-- [Implementation Status](~/.notes/website/implementation_status.md) — What's done, what's next
-
----
-
 ## License
 
-MIT (or match the parent project's license).
+MIT
