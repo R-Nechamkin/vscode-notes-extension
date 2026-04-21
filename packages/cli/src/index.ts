@@ -10,7 +10,7 @@ import { dailyCommand } from './commands/daily';
 import { searchCommand } from './commands/search';
 import { listCommand } from './commands/list';
 import { commitCommand } from './commands/commit';
-import { getShadowRepo } from './commands/shared';
+import { getShadowRepo } from '@notes/core';
 
 const args = process.argv.slice(2);
 const command = args[0];

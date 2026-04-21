@@ -230,6 +230,7 @@
     "oxlint": "^0.16.0"
   },
   "dependencies": {
+    "@notes/core": "*",
     "dayjs": "^1.11.0",
     "yaml": "^2.7.0"
   }

@@ -1,6 +1,6 @@
 import * as path from 'path';
 import * as fs from 'fs';
-import { getShadowRepo, resolveConfig, findMarkdownFiles } from './shared';
+import { getShadowRepo, resolveConfig, findMarkdownFiles } from '@notes/core';
 
 export function searchCommand(args: string[]): void {
   const config = resolveConfig(process.cwd());

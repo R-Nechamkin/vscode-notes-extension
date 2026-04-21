@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { Workspace } from './core/model/workspace';
-import { ShadowRepo, resolveShadowPath } from './services/shadow-repo';
+import { ShadowRepo, resolveConfig } from '@notes/core';
 import { activateBranchWatcher } from './features/branch-watcher';
 import { activateWorkspaceScanner } from './services/workspace-scanner';
 import { activateCommands } from './features/commands/note-commands';
@@ -202,10 +202,7 @@ function resolveWorkspaceContext(
 
   return {
     projectPath: ACTIVE_PROJECT_PATH,
-    shadowPath: resolveShadowPath(
-      ACTIVE_PROJECT_PATH,
-      configuredShadowPath || undefined
-    ),
+    shadowPath: configuredShadowPath || resolveConfig(ACTIVE_PROJECT_PATH).shadowPath,
   };
 }
 

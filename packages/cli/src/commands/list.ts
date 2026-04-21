@@ -1,7 +1,7 @@
 import * as path from 'path';
 import * as fs from 'fs';
 import * as cp from 'child_process';
-import { getShadowRepo, resolveConfig, findMarkdownFiles } from './shared';
+import { getShadowRepo, resolveConfig, findMarkdownFiles } from '@notes/core';
 
 export function listCommand(args: string[]): void {
   const config = resolveConfig(process.cwd());

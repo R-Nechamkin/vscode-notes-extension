@@ -1,6 +1,6 @@
 import * as path from 'path';
 import * as fs from 'fs';
-import { getShadowRepo, resolveConfig } from './shared';
+import { getShadowRepo, resolveConfig } from '@notes/core';
 
 export function importCommand(args: string[]): void {
   const filePath = args[0];

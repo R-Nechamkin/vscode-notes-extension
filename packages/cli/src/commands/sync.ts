@@ -1,4 +1,4 @@
-import { getShadowRepo } from './shared';
+import { getShadowRepo } from '@notes/core';
 
 export function syncCommand(_args: string[]): void {
   const shadowRepo = getShadowRepo(process.cwd());

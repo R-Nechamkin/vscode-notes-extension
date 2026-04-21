@@ -18,6 +18,7 @@
     "typescript": "^5.7.0"
   },
   "dependencies": {
+    "@notes/core": "*",
     "dayjs": "^1.11.0"
   }
 }

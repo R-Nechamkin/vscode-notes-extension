@@ -1,11 +1,10 @@
 import * as path from 'path';
 import * as fs from 'fs';
 import dayjs from 'dayjs';
-import { getShadowRepo, resolveConfig } from './shared';
+import { resolveConfig } from '@notes/core';
 
 export function dailyCommand(_args: string[]): void {
   const config = resolveConfig(process.cwd());
-  const shadowRepo = getShadowRepo(process.cwd());
 
   const dailyDir = path.join(config.shadowPath, 'daily');
   fs.mkdirSync(dailyDir, { recursive: true });

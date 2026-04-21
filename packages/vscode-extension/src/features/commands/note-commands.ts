@@ -3,7 +3,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import dayjs from 'dayjs';
 import { Workspace } from '../../core/model';
-import { ShadowRepo } from '../../services/shadow-repo';
+import { ShadowRepo } from '@notes/core';
 import type {
   CanvasDocument,
   CanvasTextNode,

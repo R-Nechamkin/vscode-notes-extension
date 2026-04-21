@@ -1,0 +1,16 @@
+{
+	"name": "@notes/core",
+	"version": "0.1.0",
+	"description": "Shared core logic for the Notes Program (shadow repo, markdown utilities)",
+	"private": true,
+	"main": "./out/index.js",
+	"types": "./out/index.d.ts",
+	"scripts": {
+		"build": "tsc -p ./tsconfig.json",
+		"clean": "rm -rf out"
+	},
+	"devDependencies": {
+		"@types/node": "^22.0.0",
+		"typescript": "^5.7.0"
+	}
+}

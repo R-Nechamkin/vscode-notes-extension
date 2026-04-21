@@ -1,6 +1,6 @@
 import * as path from 'path';
 import * as fs from 'fs';
-import { resolveConfig, getShadowRepo } from './shared';
+import { resolveConfig, getShadowRepo } from '@notes/core';
 
 export function initCommand(args: string[]): void {
   const projectPath = args[0] ? path.resolve(args[0]) : process.cwd();

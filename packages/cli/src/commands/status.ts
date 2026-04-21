@@ -1,4 +1,4 @@
-import { getShadowRepo, resolveConfig } from './shared';
+import { getShadowRepo, resolveConfig } from '@notes/core';
 
 export function statusCommand(_args: string[]): void {
   const config = resolveConfig(process.cwd());

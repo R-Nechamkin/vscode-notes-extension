@@ -1,4 +1,4 @@
-import { getShadowRepo } from './shared';
+import { getShadowRepo } from '@notes/core';
 
 export function commitCommand(args: string[]): void {
   const message = args.length > 0 ? args.join(' ') : undefined;

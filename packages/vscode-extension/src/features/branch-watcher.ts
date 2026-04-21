@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { ShadowRepo } from '../services/shadow-repo';
+import { ShadowRepo } from '@notes/core';
 
 /**
  * Watches the main project's .git/HEAD for branch changes

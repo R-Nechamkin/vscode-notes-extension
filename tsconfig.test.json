@@ -1,7 +1,10 @@
 {
 	"extends": "./tsconfig.base.json",
 	"compilerOptions": {
-		"types": ["node", "jest"]
+		"types": ["node", "jest"],
+		"paths": {
+			"@notes/core": ["./packages/core/src/index.ts"]
+		}
 	},
-	"include": ["packages/*/src", "tests"]
+	"include": ["packages/*/src", "tests", "packages/core/tests"]
 }
