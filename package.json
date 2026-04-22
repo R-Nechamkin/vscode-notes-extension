@@ -7,6 +7,7 @@
     "packages/*"
   ],
   "scripts": {
+    "dev": "./dev.sh",
     "build": "yarn workspace @notes/cli build && yarn workspace notes-vscode build",
     "clean": "yarn workspace @notes/cli clean && yarn workspace notes-vscode clean",
     "watch": "yarn workspace notes-vscode watch",
