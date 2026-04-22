@@ -1,59 +1,64 @@
 #!/usr/bin/env node
 
-import { initCommand } from './commands/init';
-import { syncCommand } from './commands/sync';
-import { statusCommand } from './commands/status';
-import { newCommand } from './commands/new';
-import { openCommand } from './commands/open';
-import { importCommand } from './commands/import';
-import { dailyCommand } from './commands/daily';
-import { searchCommand } from './commands/search';
-import { listCommand } from './commands/list';
-import { commitCommand } from './commands/commit';
-import { getShadowRepo } from '@notes/core';
+import { initCommand } from "./commands/init";
+import { syncCommand } from "./commands/sync";
+import { statusCommand } from "./commands/status";
+import { newCommand } from "./commands/new";
+import { openCommand } from "./commands/open";
+import { importCommand } from "./commands/import";
+import { dailyCommand } from "./commands/daily";
+import { searchCommand } from "./commands/search";
+import { listCommand } from "./commands/list";
+import { commitCommand } from "./commands/commit";
+import { renameCommand } from "./commands/rename";
+import { makeNotes } from "./services/notes-factory";
 
 const args = process.argv.slice(2);
 const command = args[0];
 const rest = args.slice(1);
 
-const commands: Record<string, (args: string[]) => void> = {
-  init: initCommand,
-  sync: syncCommand,
-  status: statusCommand,
-  new: newCommand,
-  open: openCommand,
-  import: importCommand,
-  daily: dailyCommand,
-  search: searchCommand,
-  list: listCommand,
-  commit: commitCommand,
+const commands: Record<string, (args: string[]) => void | Promise<void>> = {
+	init: initCommand,
+	sync: syncCommand,
+	status: statusCommand,
+	new: newCommand,
+	open: openCommand,
+	import: importCommand,
+	daily: dailyCommand,
+	search: searchCommand,
+	list: listCommand,
+	commit: commitCommand,
+	rename: renameCommand,
 };
 
-if (!command || command === '--help' || command === '-h') {
-  printHelp();
-  process.exit(0);
+if (!command || command === "--help" || command === "-h") {
+	printHelp();
+	process.exit(0);
 }
 
-const INIT_NOT_REQUIRED = new Set(['init', 'status']);
+const INIT_NOT_REQUIRED = new Set(["init", "status"]);
 
 const handler = commands[command];
 
-const shadowRepo = getShadowRepo(process.cwd());
+const notes = makeNotes();
 
-if (!INIT_NOT_REQUIRED.has(command) && !shadowRepo.isInitialized()) {
-  console.error('Error: Notes repo not initialized. Run "notes init" first.');
-  process.exit(1);
+if (!INIT_NOT_REQUIRED.has(command) && !notes.isInitialized()) {
+	console.error('Error: Notes repo not initialized. Run "notes init" first.');
+	process.exit(1);
 }
 
 if (!handler) {
-  const status = shadowRepo.gitPassthrough(command, rest);
-  process.exit(status);
+	const status = notes.gitPassthrough(command, rest);
+	process.exit(status);
 }
 
-handler(rest);
+Promise.resolve(handler(rest)).catch(err => {
+	console.error(err instanceof Error ? err.message : String(err));
+	process.exit(1);
+});
 
 function printHelp(): void {
-  console.log(`
+	console.log(`
 notes — Branch-aware developer notes
 
 Usage: notes <command> [options]

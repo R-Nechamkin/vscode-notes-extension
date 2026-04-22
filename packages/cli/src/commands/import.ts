@@ -1,19 +1,21 @@
-import { getShadowRepo, resolveConfig } from "@notes/core";
+import { makeNotes } from "../services/notes-factory";
 import { confirmYesNo } from "../services/io";
 
-export function importCommand(args: string[]): void {
+export async function importCommand(args: string[]): Promise<void> {
 	const filePath = args[0];
 	if (!filePath) {
 		console.error("Usage: notes import <file-path>");
 		process.exit(1);
 	}
 
-	const shadowRepo = getShadowRepo(process.cwd());
+	const notes = makeNotes();
 
-	function onOverwrite() {
-		const overwrite = confirmYesNo(`Error: A note with the same name already exists in the notes repo.`);
-		return overwrite;
+	const onOverwrite = () => confirmYesNo("A note with the same name already exists. Overwrite?");
+
+	const result = await notes.importNote({ sourcePath: filePath, onOverwrite });
+	if (!result.ok) {
+		console.error(result.message);
+	} else {
+		console.log(result.message);
 	}
-
-	shadowRepo.importNote({ sourcePath: filePath, onOverwrite });
 }

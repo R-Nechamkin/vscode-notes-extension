@@ -1,9 +1,6 @@
-import { getShadowRepo } from "@notes/core";
+import { makeNotes } from "../services/notes-factory";
 
 export function searchCommand(args: string[]): void {
-	const shadowRepo = getShadowRepo(process.cwd());
-
-	// Parse positional query and --tag flag
 	const positional: string[] = [];
 	let tagFilter: string | undefined;
 
@@ -22,7 +19,8 @@ export function searchCommand(args: string[]): void {
 		process.exit(1);
 	}
 
-	const matches = shadowRepo.search(query, tagFilter);
+	const notes = makeNotes();
+	const matches = notes.search(query, { tagFilter });
 
 	matches.forEach(match => {
 		console.log(`${match.fileName}:${match.lineNumber}: ${match.content}`);

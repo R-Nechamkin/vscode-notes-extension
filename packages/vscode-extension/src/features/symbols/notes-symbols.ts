@@ -1,13 +1,12 @@
-import * as vscode from 'vscode';
-import { Workspace } from '../../core/model/workspace';
-import { NoteURI } from '../../core/model/uri';
+import * as vscode from "vscode";
+import { IWorkspace, NoteURI } from "@notes/core";
 
 /**
  * Workspace symbol provider — surfaces every note and section heading
  * in the "Go to Symbol in Workspace" picker (Ctrl+T / Cmd+T).
  */
 export class NotesWorkspaceSymbolProvider implements vscode.WorkspaceSymbolProvider {
-	constructor(private workspace: Workspace) {}
+	constructor(private workspace: IWorkspace) {}
 
 	provideWorkspaceSymbols(query: string): vscode.SymbolInformation[] {
 		const lq = query.toLowerCase();
@@ -17,28 +16,29 @@ export class NotesWorkspaceSymbolProvider implements vscode.WorkspaceSymbolProvi
 			const titleMatch = !lq || resource.title.toLowerCase().includes(lq);
 
 			if (titleMatch) {
-				symbols.push(new vscode.SymbolInformation(
-					resource.title,
-					vscode.SymbolKind.File,
-					'',
-					new vscode.Location(
-						vscode.Uri.file(resource.uri.path),
-						new vscode.Position(0, 0)
+				symbols.push(
+					new vscode.SymbolInformation(
+						resource.title,
+						vscode.SymbolKind.File,
+						"",
+						new vscode.Location(vscode.Uri.file(resource.uri.path), new vscode.Position(0, 0))
 					)
-				));
+				);
 			}
 
 			for (const section of resource.sections) {
 				if (!lq || section.label.toLowerCase().includes(lq) || titleMatch) {
-					symbols.push(new vscode.SymbolInformation(
-						section.label,
-						vscode.SymbolKind.String,
-						resource.title,
-						new vscode.Location(
-							vscode.Uri.file(resource.uri.path),
-							new vscode.Position(section.range.start, 0)
+					symbols.push(
+						new vscode.SymbolInformation(
+							section.label,
+							vscode.SymbolKind.String,
+							resource.title,
+							new vscode.Location(
+								vscode.Uri.file(resource.uri.path),
+								new vscode.Position(section.range.start, 0)
+							)
 						)
-					));
+					);
 				}
 			}
 		}
@@ -52,7 +52,7 @@ export class NotesWorkspaceSymbolProvider implements vscode.WorkspaceSymbolProvi
  * in the breadcrumb and "Go to Symbol in File" picker (Ctrl+Shift+O).
  */
 export class NotesDocumentSymbolProvider implements vscode.DocumentSymbolProvider {
-	constructor(private workspace: Workspace) {}
+	constructor(private workspace: IWorkspace) {}
 
 	provideDocumentSymbols(document: vscode.TextDocument): vscode.DocumentSymbol[] {
 		const resource = this.workspace.get(NoteURI.file(document.uri.fsPath));
@@ -67,13 +67,7 @@ export class NotesDocumentSymbolProvider implements vscode.DocumentSymbolProvide
 		for (const section of resource.sections) {
 			const line = document.lineAt(Math.min(section.range.start, document.lineCount - 1));
 			const range = line.range;
-			const sym = new vscode.DocumentSymbol(
-				section.label,
-				'',
-				vscode.SymbolKind.String,
-				range,
-				range
-			);
+			const sym = new vscode.DocumentSymbol(section.label, "", vscode.SymbolKind.String, range, range);
 
 			// Build hierarchy: pop stack entries whose level >= current
 			while (stackLevels.length > 0 && stackLevels[stackLevels.length - 1] >= section.level) {

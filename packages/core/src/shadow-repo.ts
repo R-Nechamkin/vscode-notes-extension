@@ -1,9 +1,6 @@
 import * as cp from "child_process";
 import * as fs from "fs";
 import * as path from "path";
-import { findMarkdownFiles } from "./find-markdown-files";
-import { searchThroughFiles } from "./commands/searchThroughFiles";
-import { IImportMarkdownOptions, importMarkdown } from "./commands/import-file";
 
 export interface ShadowRepoConfig {
 	projectPath: string;
@@ -123,15 +120,6 @@ export class ShadowRepo {
 			stdio: "inherit",
 		});
 		return result.status ?? 0;
-	}
-
-	search(query: string, tagFilter?: string) {
-		const files = findMarkdownFiles(this.config.shadowPath);
-		return searchThroughFiles(files, this.config.shadowPath, query, tagFilter);
-	}
-
-	importNote(options: IImportMarkdownOptions) {
-		return importMarkdown(options, this.config.shadowPath);
 	}
 
 	private git(...args: string[]): string {
