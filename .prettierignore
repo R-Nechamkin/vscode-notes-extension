@@ -1,0 +1,9 @@
+node_modules/
+dist/
+out/
+coverage/
+*.vsix
+webview-ui/build/
+webview-ui/node_modules/
+package.json
+yarn.lock
