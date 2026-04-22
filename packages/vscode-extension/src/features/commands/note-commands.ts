@@ -107,61 +107,52 @@ export function activateCommands(
 
   // Import Markdown File
   context.subscriptions.push(
-    vscode.commands.registerCommand(
-      'notes.importMarkdown',
-      async (resourceUri?: vscode.Uri) => {
-        const notesRoot = getNotesRoot();
-        let sourceUri: vscode.Uri | undefined = resourceUri;
+		vscode.commands.registerCommand("notes.importMarkdown", async (resourceUri?: vscode.Uri) => {
+			let sourceUri: vscode.Uri | undefined = resourceUri;
 
-        if (!sourceUri) {
-          const active = vscode.window.activeTextEditor;
-          if (active && active.document.languageId === 'markdown') {
-            sourceUri = active.document.uri;
-          }
-        }
+			if (!sourceUri) {
+				const active = vscode.window.activeTextEditor;
+				if (active && active.document.languageId === "markdown") {
+					sourceUri = active.document.uri;
+				}
+			}
 
-        if (!sourceUri) {
-          const picked = await vscode.window.showOpenDialog({
-            canSelectMany: false,
-            filters: { Markdown: ['md'] },
-            title: 'Select a Markdown file to import into Notes',
-          });
-          if (!picked || picked.length === 0) return;
-          sourceUri = picked[0];
-        }
+			if (!sourceUri) {
+				const picked = await vscode.window.showOpenDialog({
+					canSelectMany: false,
+					filters: { Markdown: ["md"] },
+					title: "Select a Markdown file to import into Notes",
+				});
+				if (!picked || picked.length === 0) return;
+				sourceUri = picked[0];
+			}
 
-        const sourcePath = sourceUri.fsPath;
-        if (!sourcePath.endsWith('.md')) {
-          vscode.window.showErrorMessage(
-            'Only .md files can be imported into notes.'
-          );
-          return;
-        }
+			const sourcePath = sourceUri.fsPath;
 
-        const filename = path.basename(sourcePath);
-        const destPath = path.join(notesRoot, filename);
+			const onOverwrite = async (): Promise<boolean> => {
+				const overwrite = await vscode.window.showWarningMessage(
+					"A note with the same name already exists. Overwrite?",
+					{ modal: true },
+					"Overwrite"
+				);
+				return overwrite === "Overwrite";
+			};
 
-        if (fs.existsSync(destPath)) {
-          const overwrite = await vscode.window.showWarningMessage(
-            `A note named "${filename}" already exists. Overwrite?`,
-            { modal: true },
-            'Overwrite'
-          );
-          if (overwrite !== 'Overwrite') return;
-        }
-
-        const content = fs.readFileSync(sourcePath, 'utf-8');
-        fs.writeFileSync(destPath, content);
-        fs.unlinkSync(sourcePath);
-
-        const doc = await vscode.workspace.openTextDocument(destPath);
-        await vscode.window.showTextDocument(doc);
-        vscode.window.showInformationMessage(
-          `Imported "${filename}" into notes.`
-        );
-      }
-    )
-  );
+			const response = await shadowRepo.importNote({ sourcePath, onOverwrite });
+            
+			if (response.status === "error") {
+				vscode.window.showErrorMessage(response.message);
+			} else {
+				const {
+					message,
+					data: { fileName },
+				} = response;
+				const doc = await vscode.workspace.openTextDocument(fileName);
+				await vscode.window.showTextDocument(doc);
+				vscode.window.showInformationMessage(message);
+			}
+		})
+	);
 
   // New Canvas
   context.subscriptions.push(
