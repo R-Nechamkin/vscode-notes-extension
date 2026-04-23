@@ -4,7 +4,7 @@ import * as vscode from "vscode";
 import { Notes } from "@notes/core";
 import { activateBranchWatcher } from "./features/branch-watcher";
 import { activateWorkspaceScanner } from "./services/workspace-scanner";
-import { activateCommands } from "./features/commands/note-commands";
+import { activateCommands } from "./features/note-commands";
 import { ConnectionsProvider } from "./features/panels/connections-panel";
 import { NotesListProvider } from "./features/panels/notes-list-panel";
 import { TagsProvider } from "./features/panels/tags-panel";
@@ -34,11 +34,11 @@ export function activate(context: vscode.ExtensionContext) {
 		syncMode: "branch-mirror",
 	});
 
-	const workspace = notes.cache;
-	const connectionsProvider = new ConnectionsProvider(workspace);
-	const tagsProvider = new TagsProvider(workspace);
-	const notesListProvider = new NotesListProvider(workspace);
-	const orphansProvider = new OrphansProvider(workspace);
+	const vault = notes.vault;
+	const connectionsProvider = new ConnectionsProvider(vault);
+	const tagsProvider = new TagsProvider(vault);
+	const notesListProvider = new NotesListProvider(vault);
+	const orphansProvider = new OrphansProvider(vault);
 
 	context.subscriptions.push(
 		connectionsProvider,
@@ -63,15 +63,13 @@ export function activate(context: vscode.ExtensionContext) {
 
 	const restartScanner = () => {
 		scannerDisposable?.dispose();
-		workspace.clear(false);
-		scannerDisposable = activateWorkspaceScanner(workspace, getScannerRoots(ctx!.projectPath, ctx!.shadowPath));
+		vault.clear(false);
+		scannerDisposable = activateWorkspaceScanner(vault, getScannerRoots(ctx!.projectPath, ctx!.shadowPath));
 	};
 
 	const initializeNotesWorkspace = () => {
 		try {
-			if (!notes.isInitialized()) {
-				notes.init();
-			}
+			notes.init();
 
 			ensureShadowWorkspaceFolder(ctx!.projectPath, ctx!.shadowPath);
 			restartScanner();
@@ -123,17 +121,17 @@ export function activate(context: vscode.ExtensionContext) {
 		})
 	);
 
-	activateCommands(context, () => ctx!.shadowPath, workspace, notes);
-	context.subscriptions.push(CanvasEditorProvider.register(context, workspace));
+	activateCommands(context, () => notes);
+	context.subscriptions.push(CanvasEditorProvider.register(context, vault));
 
 	// Graph panel (replaces the placeholder showGraph command registered inside activateCommands)
-	activateGraphPanel(context, workspace);
+	activateGraphPanel(context, vault);
 
 	// Wikilink completion
 	context.subscriptions.push(
 		vscode.languages.registerCompletionItemProvider(
 			"markdown",
-			new WikilinkCompletionProvider(workspace),
+			new WikilinkCompletionProvider(vault),
 			"[" // trigger on second [ after the first
 		)
 	);
@@ -143,12 +141,12 @@ export function activate(context: vscode.ExtensionContext) {
 
 	// Workspace + document symbol search
 	context.subscriptions.push(
-		vscode.languages.registerWorkspaceSymbolProvider(new NotesWorkspaceSymbolProvider(workspace)),
-		vscode.languages.registerDocumentSymbolProvider("markdown", new NotesDocumentSymbolProvider(workspace))
+		vscode.languages.registerWorkspaceSymbolProvider(new NotesWorkspaceSymbolProvider(vault)),
+		vscode.languages.registerDocumentSymbolProvider("markdown", new NotesDocumentSymbolProvider(vault))
 	);
 
 	// Markdown preview enhancements (hover, definition, code lens)
-	activateMarkdownPreview(context, workspace);
+	activateMarkdownPreview(context, vault);
 
 	// Focus connections panel command (used by code lens)
 	context.subscriptions.push(
@@ -160,12 +158,12 @@ export function activate(context: vscode.ExtensionContext) {
 
 export function deactivate() {}
 
-interface NotesWorkspaceContext {
+interface NotesVaultContext {
 	projectPath: string;
 	shadowPath: string;
 }
 
-function resolveWorkspaceContext(config: vscode.WorkspaceConfiguration): NotesWorkspaceContext | null {
+function resolveWorkspaceContext(config: vscode.WorkspaceConfiguration): NotesVaultContext | null {
 	const workspaceFolders = vscode.workspace.workspaceFolders;
 	if (!workspaceFolders || workspaceFolders.length === 0) {
 		return null;

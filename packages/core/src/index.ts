@@ -3,8 +3,8 @@ export { findMarkdownFiles } from "./find-markdown-files";
 // Model types (US1)
 export { NoteURI } from "./model/uri";
 export { Resource, ResourceLink, Tag, Section, Connection } from "./model/resource";
-export { Workspace } from "./model/workspace";
-export { IWorkspace } from "./interfaces/IWorkspace";
+export { CacheVault } from "./model/cache-vault";
+export { IVault } from "./interfaces/IVault";
 
 // Canvas types (US1)
 export * from "./model/canvas-types";
@@ -18,6 +18,6 @@ export * from "./notes-types";
 
 // US2: Notes class + DiskWorkspace + graph
 export { Notes, ImportNoteResult } from "./notes";
-export { DiskWorkspace } from "./model/disk-workspace";
+export { DiskVault } from "./model/disk-vault";
 export { buildGraphData } from "./graph/buildGraph";
 export type { IResponse } from "./interfaces/IResponse";

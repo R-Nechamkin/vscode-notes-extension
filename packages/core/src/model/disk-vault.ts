@@ -1,12 +1,12 @@
 import * as fs from "fs";
-import { IWorkspace } from "../interfaces/IWorkspace";
+import { IVault } from "../interfaces/IVault";
 import { NoteURI } from "./uri";
 import { Resource } from "./resource";
 import { Connection } from "./resource";
 import { findMarkdownFiles } from "../find-markdown-files";
 import { parseMarkdown } from "../parser/markdown-parser";
 
-export class DiskWorkspace implements IWorkspace {
+export class DiskVault implements IVault {
 	constructor(private readonly notesRoot: string) {}
 
 	// --- Mutations (no-ops) ---

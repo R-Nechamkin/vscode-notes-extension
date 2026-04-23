@@ -1,11 +1,11 @@
 import { NoteURI } from "./uri";
 import { Resource } from "./resource";
 import { Connection } from "./resource";
-import { IWorkspace } from "../interfaces/IWorkspace";
+import { IVault } from "../interfaces/IVault";
 
 type WorkspaceListener = () => void;
 
-export class Workspace implements IWorkspace {
+export class CacheVault implements IVault {
 	private resources: Map<string, Resource> = new Map();
 	private listeners: Set<WorkspaceListener> = new Set();
 

@@ -1,9 +1,9 @@
 import * as cp from "child_process";
 import * as path from "path";
 import { ShadowRepo } from "./shadow-repo";
-import { Workspace } from "./model/workspace";
-import { DiskWorkspace } from "./model/disk-workspace";
-import { IWorkspace } from "./interfaces/IWorkspace";
+import { CacheVault } from "./model/cache-vault";
+import { DiskVault } from "./model/disk-vault";
+import { IVault } from "./interfaces/IVault";
 import { IResponse } from "./interfaces/IResponse";
 import { createNote } from "./note-utils/createNote";
 import { createDailyNote, getDailyNotePath } from "./note-utils/dailyNote";
@@ -33,28 +33,30 @@ export interface ImportNoteResult {
 }
 
 export class Notes {
-	public readonly cache: IWorkspace;
+	/*The notes vault exposes the notes kept by us */
+	public readonly vault: IVault;
 	private readonly repo: ShadowRepo;
-	private readonly shadowPath: string;
+	public get root() {
+		return this.config.shadowPath;
+	}
 
 	constructor(private readonly config: NotesConfig) {
 		this.repo = new ShadowRepo(config);
-		this.shadowPath = config.shadowPath;
-		this.cache = config.enableCache === false ? new DiskWorkspace(this.shadowPath) : new Workspace();
+		this.vault = config.enableCache === false ? new DiskVault(this.root) : new CacheVault();
 	}
 
 	// --- Note file operations ---
 
 	createNote(title: string): string {
-		return createNote(this.shadowPath, title);
+		return createNote(this.root, title);
 	}
 
 	createDailyNote(options?: DailyNoteOptions): string {
-		return createDailyNote(this.shadowPath, options);
+		return createDailyNote(this.root, options);
 	}
 
 	getDailyNotePath(options?: DailyNoteOptions): string {
-		return getDailyNotePath(this.shadowPath, options);
+		return getDailyNotePath(this.root, options);
 	}
 
 	listNotes(options?: ListNotesOptions): IResponse<NoteSummary[]> {
@@ -62,7 +64,7 @@ export class Notes {
 			let output: string;
 			try {
 				output = cp.execFileSync("git", ["ls-tree", "-r", "--name-only", options.branch], {
-					cwd: this.shadowPath,
+					cwd: this.root,
 					encoding: "utf-8",
 					stdio: ["pipe", "pipe", "pipe"],
 				});
@@ -76,24 +78,24 @@ export class Notes {
 				.map(rel => ({ rel, title: path.basename(rel, ".md"), tags: [] }));
 			return { status: "success", message: "", data: summaries };
 		}
-		return { status: "success", message: "", data: listNotes(this.shadowPath, options) };
+		return { status: "success", message: "", data: listNotes(this.root, options) };
 	}
 
 	search(query: string, options?: SearchOptions): SearchMatch[] {
-		const files = findMarkdownFiles(this.shadowPath);
-		return searchThroughFiles(files, this.shadowPath, query, options?.tagFilter);
+		const files = findMarkdownFiles(this.root);
+		return searchThroughFiles(files, this.root, query, options?.tagFilter);
 	}
 
 	getBestMatch(query: string): string | undefined {
-		return getBestMatch(this.shadowPath, query);
+		return getBestMatch(this.root, query);
 	}
 
 	deleteNote(filePath: string): void {
-		deleteNote(this.shadowPath, filePath);
+		deleteNote(this.root, filePath);
 	}
 
 	async importNote(options: ImportNoteOptions): Promise<ImportNoteResult> {
-		const result = await importMarkdown(options, this.shadowPath);
+		const result = await importMarkdown(options, this.root);
 		return {
 			ok: result.status === "success",
 			message: result.message,
@@ -102,7 +104,7 @@ export class Notes {
 	}
 
 	renameLinks(oldPath: string, newKey: string): RenameResult[] {
-		return renameLinks(this.cache, oldPath, newKey);
+		return renameLinks(this.vault, oldPath, newKey);
 	}
 
 	// --- Git pass-throughs ---

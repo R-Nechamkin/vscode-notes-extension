@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { DiskWorkspace } from "../src/model/disk-workspace";
+import { DiskVault } from "../src/model/disk-vault";
 import { NoteURI } from "../src/model/uri";
 
 let tmpDir: string;
@@ -16,15 +16,15 @@ afterEach(() => {
 	fs.rmSync(tmpDir, { recursive: true, force: true });
 });
 
-describe("DiskWorkspace", () => {
+describe("DiskVault", () => {
 	it("list() returns all notes as Resource objects", () => {
-		const ws = new DiskWorkspace(tmpDir);
+		const ws = new DiskVault(tmpDir);
 		const resources = ws.list();
 		expect(resources).toHaveLength(2);
 	});
 
 	it("get() returns the resource for a given URI", () => {
-		const ws = new DiskWorkspace(tmpDir);
+		const ws = new DiskVault(tmpDir);
 		const uri = NoteURI.file(path.join(tmpDir, "note-a.md"));
 		const resource = ws.get(uri);
 		expect(resource).toBeDefined();
@@ -32,21 +32,21 @@ describe("DiskWorkspace", () => {
 	});
 
 	it("find() finds a resource by title", () => {
-		const ws = new DiskWorkspace(tmpDir);
+		const ws = new DiskVault(tmpDir);
 		const resource = ws.find("Note B");
 		expect(resource).toBeDefined();
 		expect(resource!.title).toBe("Note B");
 	});
 
 	it("getPlaceholders() returns unresolved wikilink targets", () => {
-		const ws = new DiskWorkspace(tmpDir);
+		const ws = new DiskVault(tmpDir);
 		// note-a links to note-b (exists), should have no placeholders
 		const placeholders = ws.getPlaceholders();
 		expect(placeholders).not.toContain("note-b");
 	});
 
 	it("mutation methods are no-ops", () => {
-		const ws = new DiskWorkspace(tmpDir);
+		const ws = new DiskVault(tmpDir);
 		const resource = ws.list()[0];
 		// set is a no-op
 		ws.set(resource);
@@ -59,7 +59,7 @@ describe("DiskWorkspace", () => {
 	});
 
 	it("subscribe() is a no-op and returns an unsubscribe function", () => {
-		const ws = new DiskWorkspace(tmpDir);
+		const ws = new DiskVault(tmpDir);
 		const unsub = ws.subscribe(() => {});
 		expect(typeof unsub).toBe("function");
 		expect(() => unsub()).not.toThrow();

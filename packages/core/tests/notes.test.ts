@@ -2,8 +2,9 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { Notes } from "../src/notes";
-import { Workspace } from "../src/model/workspace";
-import { DiskWorkspace } from "../src/model/disk-workspace";
+import { DiskVault } from "../src/model/disk-vault";
+import { DiskWorkspace } from "../src/index";
+import { CacheVault } from "../src/model/cache-vault";
 
 let tmpDir: string;
 let shadowDir: string;
@@ -29,17 +30,17 @@ afterEach(() => {
 describe("Notes constructor", () => {
 	it("cache defaults to Workspace when enableCache is omitted", () => {
 		const notes = makeNotes();
-		expect(notes.cache).toBeInstanceOf(Workspace);
+		expect(notes.vault).toBeInstanceOf(DiskWorkspace);
 	});
 
-	it("cache is Workspace when enableCache is true", () => {
+	it("cache is CacheVault when enableCache is true", () => {
 		const notes = makeNotes(true);
-		expect(notes.cache).toBeInstanceOf(Workspace);
+		expect(notes.vault).toBeInstanceOf(CacheVault);
 	});
 
-	it("cache is DiskWorkspace when enableCache is false", () => {
+	it("cache is DiskVault when enableCache is false", () => {
 		const notes = makeNotes(false);
-		expect(notes.cache).toBeInstanceOf(DiskWorkspace);
+		expect(notes.vault).toBeInstanceOf(DiskVault);
 	});
 });
 
@@ -185,9 +186,9 @@ describe("@notes/core export contract", () => {
 		expect(mod.Notes).toBeDefined();
 	});
 
-	it("exports DiskWorkspace", async () => {
+	it("exports DiskVault", async () => {
 		const mod = await import("../src/index");
-		expect(mod.DiskWorkspace).toBeDefined();
+		expect(mod.DiskVault).toBeDefined();
 	});
 
 	it("exports buildGraphData", async () => {

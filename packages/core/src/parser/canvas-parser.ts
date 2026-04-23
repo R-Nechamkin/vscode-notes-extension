@@ -6,7 +6,7 @@ const WIKILINK_RE = /(!?)\[\[([^\]]+)\]\]/g;
 const MARKDOWN_LINK_RE = /\[([^\]]*)\]\(([^)]+)\)/g;
 
 /**
- * Parse a .canvas JSON document into a Resource so the workspace graph
+ * Parse a .canvas JSON document into a Resource so the vault graph
  * includes links embedded in canvas text nodes.
  */
 export function parseCanvas(uri: NoteURI, canvas: CanvasDocument): Resource {

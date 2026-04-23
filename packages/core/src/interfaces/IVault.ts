@@ -2,7 +2,7 @@ import { NoteURI } from "../model/uri";
 import { Resource } from "../model/resource";
 import { Connection } from "../model/resource";
 
-export interface IWorkspace {
+export interface IVault {
 	// Mutations
 	set(resource: Resource, emitChange?: boolean): void;
 	delete(uri: NoteURI, emitChange?: boolean): boolean;
