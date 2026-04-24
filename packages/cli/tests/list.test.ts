@@ -2,7 +2,7 @@ import * as os from "os";
 import * as fs from "fs";
 import * as path from "path";
 import { describe, it, expect, beforeEach, afterEach } from "@jest/globals";
-import { parseMarkdown, NoteURI, Notes } from "../../packages/core/src/index";
+import { parseMarkdown, NoteURI, Notes } from "@notes/core";
 
 // ---------------------------------------------------------------------------
 // Helpers

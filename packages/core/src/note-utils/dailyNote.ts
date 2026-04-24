@@ -10,7 +10,7 @@ export function getDailyNotePath(shadowPath: string, options?: DailyNoteOptions)
 	return path.join(shadowPath, directory, filename);
 }
 
-export function createDailyNote(shadowPath: string, options?: DailyNoteOptions): string {
+export function getDailyNote(shadowPath: string, options?: DailyNoteOptions): string {
 	const filePath = getDailyNotePath(shadowPath, options);
 
 	if (fs.existsSync(filePath)) {

@@ -2,7 +2,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import dayjs from "dayjs";
-import { getDailyNotePath, createDailyNote } from "../../src/note-utils/dailyNote";
+import { getDailyNotePath, getDailyNote } from "../../src/note-utils/dailyNote";
 
 let tmpDir: string;
 
@@ -28,22 +28,22 @@ describe("getDailyNotePath", () => {
 	});
 });
 
-describe("createDailyNote", () => {
+describe("getDailyNote", () => {
 	it("creates the daily note file at the expected path", () => {
-		const filePath = createDailyNote(tmpDir);
+		const filePath = getDailyNote(tmpDir);
 		expect(fs.existsSync(filePath)).toBe(true);
 	});
 
 	it("writes frontmatter with tags: daily", () => {
-		const filePath = createDailyNote(tmpDir);
+		const filePath = getDailyNote(tmpDir);
 		const content = fs.readFileSync(filePath, "utf-8");
 		expect(content).toContain("tags: daily");
 	});
 
 	it("is idempotent — returns existing path without overwriting", () => {
-		const first = createDailyNote(tmpDir);
+		const first = getDailyNote(tmpDir);
 		fs.writeFileSync(first, "custom content");
-		const second = createDailyNote(tmpDir);
+		const second = getDailyNote(tmpDir);
 		expect(second).toBe(first);
 		expect(fs.readFileSync(second, "utf-8")).toBe("custom content");
 	});

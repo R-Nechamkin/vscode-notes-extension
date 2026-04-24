@@ -3,7 +3,6 @@ import * as os from "os";
 import * as path from "path";
 import { Notes } from "../src/notes";
 import { DiskVault } from "../src/model/disk-vault";
-import { DiskWorkspace } from "../src/index";
 import { CacheVault } from "../src/model/cache-vault";
 
 let tmpDir: string;
@@ -30,7 +29,7 @@ afterEach(() => {
 describe("Notes constructor", () => {
 	it("cache defaults to Workspace when enableCache is omitted", () => {
 		const notes = makeNotes();
-		expect(notes.vault).toBeInstanceOf(DiskWorkspace);
+		expect(notes.vault).toBeInstanceOf(DiskVault);
 	});
 
 	it("cache is CacheVault when enableCache is true", () => {
@@ -47,15 +46,15 @@ describe("Notes constructor", () => {
 describe("Notes.createNote", () => {
 	it("creates a note file in shadowPath and returns its path", () => {
 		const notes = makeNotes(false);
-		const filePath = notes.createNote("My Title");
+		const filePath = notes.createNote("My Title").data?.filePath!;
 		expect(fs.existsSync(filePath)).toBe(true);
 		expect(filePath).toMatch(/my-title\.md$/);
 	});
 
 	it("is idempotent", () => {
 		const notes = makeNotes(false);
-		const first = notes.createNote("Same");
-		const second = notes.createNote("Same");
+		const first = notes.createNote("Same").data?.filePath!;
+		const second = notes.createNote("Same").data?.filePath!;
 		expect(first).toBe(second);
 	});
 });
@@ -63,24 +62,15 @@ describe("Notes.createNote", () => {
 describe("Notes.createDailyNote", () => {
 	it("creates a daily note and returns its path", () => {
 		const notes = makeNotes(false);
-		const filePath = notes.createDailyNote();
+		const filePath = notes.getDailyNote();
 		expect(fs.existsSync(filePath)).toBe(true);
 	});
 
 	it("is idempotent", () => {
 		const notes = makeNotes(false);
-		const first = notes.createDailyNote();
-		const second = notes.createDailyNote();
+		const first = notes.getDailyNote();
+		const second = notes.getDailyNote();
 		expect(first).toBe(second);
-	});
-});
-
-describe("Notes.getDailyNotePath", () => {
-	it("returns expected path without creating file", () => {
-		const notes = makeNotes(false);
-		const filePath = notes.getDailyNotePath();
-		expect(filePath).toContain("daily");
-		expect(fs.existsSync(filePath)).toBe(false);
 	});
 });
 
@@ -137,7 +127,7 @@ describe("Notes.getBestMatch", () => {
 describe("Notes.deleteNote", () => {
 	it("deletes a note inside shadowPath", () => {
 		const notes = makeNotes(false);
-		const filePath = notes.createNote("Delete Me");
+		const filePath = notes.createNote("Delete Me").data?.filePath!;
 		notes.deleteNote(filePath);
 		expect(fs.existsSync(filePath)).toBe(false);
 	});
@@ -182,32 +172,32 @@ function notes_createNoteFiles(names: string[]): void {
 
 describe("@notes/core export contract", () => {
 	it("exports Notes", async () => {
-		const mod = await import("../src/index");
+		const mod = await import("@notes/core");
 		expect(mod.Notes).toBeDefined();
 	});
 
 	it("exports DiskVault", async () => {
-		const mod = await import("../src/index");
+		const mod = await import("@notes/core");
 		expect(mod.DiskVault).toBeDefined();
 	});
 
 	it("exports buildGraphData", async () => {
-		const mod = await import("../src/index");
+		const mod = await import("@notes/core");
 		expect(mod.buildGraphData).toBeDefined();
 	});
 
 	it("does NOT export ShadowRepo", async () => {
-		const mod = (await import("../src/index")) as Record<string, unknown>;
+		const mod = (await import("@notes/core")) as Record<string, unknown>;
 		expect(mod["ShadowRepo"]).toBeUndefined();
 	});
 
 	it("does NOT export resolveConfig", async () => {
-		const mod = (await import("../src/index")) as Record<string, unknown>;
+		const mod = (await import("@notes/core")) as Record<string, unknown>;
 		expect(mod["resolveConfig"]).toBeUndefined();
 	});
 
 	it("does NOT export getShadowRepo", async () => {
-		const mod = (await import("../src/index")) as Record<string, unknown>;
+		const mod = (await import("@notes/core")) as Record<string, unknown>;
 		expect(mod["getShadowRepo"]).toBeUndefined();
 	});
 });

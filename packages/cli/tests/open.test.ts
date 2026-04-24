@@ -2,8 +2,8 @@ import * as os from "os";
 import * as fs from "fs";
 import * as path from "path";
 import { describe, it, expect, beforeEach, afterEach } from "@jest/globals";
-import { splitCommand } from "../../packages/cli/src/services/openInEditor";
-import { Notes } from "../../packages/core/src/index";
+import { splitCommand } from "../src/services/openInEditor";
+import { Notes } from "@notes/core";
 
 // ---------------------------------------------------------------------------
 // splitCommand

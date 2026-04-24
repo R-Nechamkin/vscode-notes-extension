@@ -6,5 +6,5 @@
 			"@notes/core": ["./packages/core/src/index.ts"]
 		}
 	},
-	"include": ["packages/*/src", "tests", "packages/core/tests"]
+	"include": ["packages/*/src", "packages/core/tests", "packages/cli/tests"]
 }

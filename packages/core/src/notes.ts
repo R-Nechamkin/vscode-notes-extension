@@ -6,7 +6,7 @@ import { DiskVault } from "./model/disk-vault";
 import { IVault } from "./interfaces/IVault";
 import { IResponse } from "./interfaces/IResponse";
 import { createNote } from "./note-utils/createNote";
-import { createDailyNote, getDailyNotePath } from "./note-utils/dailyNote";
+import { getDailyNote } from "./note-utils/dailyNote";
 import { deleteNote } from "./note-utils/deleteNote";
 import { getBestMatch } from "./note-utils/fuzzy-match";
 import { listNotes } from "./note-utils/noteSummary";
@@ -42,21 +42,17 @@ export class Notes {
 
 	constructor(private readonly config: NotesConfig) {
 		this.repo = new ShadowRepo(config);
-		this.vault = config.enableCache === false ? new DiskVault(this.root) : new CacheVault();
+		this.vault = config.enableCache ? new CacheVault() : new DiskVault(this.root);
 	}
 
 	// --- Note file operations ---
 
-	createNote(title: string): string {
+	createNote(title: string) {
 		return createNote(this.root, title);
 	}
 
-	createDailyNote(options?: DailyNoteOptions): string {
-		return createDailyNote(this.root, options);
-	}
-
-	getDailyNotePath(options?: DailyNoteOptions): string {
-		return getDailyNotePath(this.root, options);
+	getDailyNote(options?: DailyNoteOptions): string {
+		return getDailyNote(this.root, options);
 	}
 
 	listNotes(options?: ListNotesOptions): IResponse<NoteSummary[]> {
@@ -81,6 +77,20 @@ export class Notes {
 		return { status: "success", message: "", data: listNotes(this.root, options) };
 	}
 
+	getNotesNicely() {
+		const items = this.vault.list();
+		const notesRoot = this.root;
+
+		return items
+			.slice()
+			.sort((a, b) => a.title.localeCompare(b.title))
+			.map(r => ({
+				label: r.title,
+				description: path.relative(notesRoot, r.uri.path),
+				filePath: r.uri.path,
+			}));
+	}
+
 	search(query: string, options?: SearchOptions): SearchMatch[] {
 		const files = findMarkdownFiles(this.root);
 		return searchThroughFiles(files, this.root, query, options?.tagFilter);
@@ -94,13 +104,8 @@ export class Notes {
 		deleteNote(this.root, filePath);
 	}
 
-	async importNote(options: ImportNoteOptions): Promise<ImportNoteResult> {
-		const result = await importMarkdown(options, this.root);
-		return {
-			ok: result.status === "success",
-			message: result.message,
-			fileName: result.status === "success" ? result.data.fileName : undefined,
-		};
+	async importNote(options: ImportNoteOptions) {
+		return importMarkdown(options, this.root);
 	}
 
 	renameLinks(oldPath: string, newKey: string): RenameResult[] {

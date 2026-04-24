@@ -4,27 +4,18 @@ import * as fs from "fs";
 import { Notes } from "@notes/core";
 
 export async function deleteNote(getNotes: () => Notes, item?: { resourceUri?: vscode.Uri }) {
-	const { root: notesRoot } = getNotes();
+	const notes = getNotes();
 	let filePath: string | undefined;
 
 	if (item?.resourceUri?.fsPath) {
 		filePath = item.resourceUri.fsPath;
 	} else {
-		const { vault: vault } = getNotes();
-		const resources = vault.list().filter(r => r.uri.path.endsWith(".md"));
-		if (resources.length === 0) {
+		const items = notes.getNotesNicely();
+
+		if (items.length === 0) {
 			vscode.window.showInformationMessage("No notes indexed yet.");
 			return;
 		}
-
-		const items = resources
-			.slice()
-			.sort((a, b) => a.title.localeCompare(b.title))
-			.map(r => ({
-				label: r.title,
-				description: path.relative(notesRoot, r.uri.path),
-				filePath: r.uri.path,
-			}));
 
 		const picked = await vscode.window.showQuickPick(items, {
 			placeHolder: "Select a note to delete",

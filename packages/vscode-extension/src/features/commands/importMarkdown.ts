@@ -35,10 +35,10 @@ export async function importMarkdown(getNotes: () => Notes, resourceUri?: vscode
 
 	const result = await notes.importNote({ sourcePath, onOverwrite });
 
-	if (!result.ok) {
+	if (result.status === "error") {
 		vscode.window.showErrorMessage(result.message);
 	} else {
-		const doc = await vscode.workspace.openTextDocument(result.fileName!);
+		const doc = await vscode.workspace.openTextDocument(result.data.fileName);
 		await vscode.window.showTextDocument(doc);
 		vscode.window.showInformationMessage(result.message);
 	}

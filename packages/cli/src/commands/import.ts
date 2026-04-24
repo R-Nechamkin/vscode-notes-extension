@@ -13,7 +13,7 @@ export async function importCommand(args: string[]): Promise<void> {
 	const onOverwrite = () => confirmYesNo("A note with the same name already exists. Overwrite?");
 
 	const result = await notes.importNote({ sourcePath: filePath, onOverwrite });
-	if (!result.ok) {
+	if (result.status === "error") {
 		console.error(result.message);
 	} else {
 		console.log(result.message);
