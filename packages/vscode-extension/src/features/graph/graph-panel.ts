@@ -1,78 +1,73 @@
-import * as vscode from 'vscode';
-import { Workspace } from '../../core/model/workspace';
+import * as vscode from "vscode";
+import { IWorkspace } from "@notes/core";
 
-export function activateGraphPanel(
-  context: vscode.ExtensionContext,
-  workspace: Workspace
-): void {
-  let panel: vscode.WebviewPanel | undefined;
-  let debounceTimer: ReturnType<typeof setTimeout> | undefined;
+export function activateGraphPanel(context: vscode.ExtensionContext, workspace: IWorkspace): void {
+	let panel: vscode.WebviewPanel | undefined;
+	let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 
-  const refresh = () => {
-    if (!panel) return;
-    if (debounceTimer) clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => {
-      if (panel) panel.webview.html = buildGraphHtml(workspace);
-    }, 300);
-  };
+	const refresh = () => {
+		if (!panel) return;
+		if (debounceTimer) clearTimeout(debounceTimer);
+		debounceTimer = setTimeout(() => {
+			if (panel) panel.webview.html = buildGraphHtml(workspace);
+		}, 300);
+	};
 
-  const unsubscribe = workspace.subscribe(refresh);
-  context.subscriptions.push({ dispose: unsubscribe });
+	const unsubscribe = workspace.subscribe(refresh);
+	context.subscriptions.push({ dispose: unsubscribe });
 
-  context.subscriptions.push(
-    vscode.commands.registerCommand('notes.showGraph', () => {
-      if (panel) {
-        panel.reveal();
-        refresh();
-        return;
-      }
+	context.subscriptions.push(
+		vscode.commands.registerCommand("notes.showGraph", () => {
+			if (panel) {
+				panel.reveal();
+				refresh();
+				return;
+			}
 
-      panel = vscode.window.createWebviewPanel(
-        'notes.graph',
-        'Notes Graph',
-        vscode.ViewColumn.Beside,
-        { enableScripts: true, retainContextWhenHidden: true }
-      );
+			panel = vscode.window.createWebviewPanel("notes.graph", "Notes Graph", vscode.ViewColumn.Beside, {
+				enableScripts: true,
+				retainContextWhenHidden: true,
+			});
 
-      panel.webview.html = buildGraphHtml(workspace);
+			panel.webview.html = buildGraphHtml(workspace);
 
-      panel.onDidDispose(
-        () => {
-          panel = undefined;
-        },
-        null,
-        context.subscriptions
-      );
-    })
-  );
+			panel.onDidDispose(
+				() => {
+					panel = undefined;
+				},
+				null,
+				context.subscriptions
+			);
+		})
+	);
 }
 
-function buildGraphHtml(workspace: Workspace): string {
-  const resources = workspace.list();
+function buildGraphHtml(workspace: IWorkspace): string {
+	const resources = workspace.list();
 
-  const nodes = resources.map(r => ({
-    id: r.uri.path,
-    label: r.title,
-  }));
+	const nodes = resources.map(r => ({
+		id: r.uri.path,
+		label: r.title,
+	}));
 
-  const edgeSet = new Set<string>();
-  const edges: { source: string; target: string }[] = [];
+	const edgeSet = new Set<string>();
+	const edges: { source: string; target: string }[] = [];
 
-  for (const r of resources) {
-    for (const link of r.links) {
-      const target = workspace.find(link.target);
-      if (!target) continue;
-      const key = `${r.uri.path}→${target.uri.path}`;
-      if (!edgeSet.has(key)) {
-        edgeSet.add(key);
-        edges.push({ source: r.uri.path, target: target.uri.path });
-      }
-    }
-  }
+	for (const r of resources) {
+		for (const link of r.links) {
+			const target = workspace.find(link.target);
+			if (!target) continue;
+			const key = `${r.uri.path}→${target.uri.path}`;
+			if (!edgeSet.has(key)) {
+				edgeSet.add(key);
+				edges.push({ source: r.uri.path, target: target.uri.path });
+			}
+		}
+	}
 
-  const data = JSON.stringify({ nodes, edges });
+	const data = JSON.stringify({ nodes, edges });
 
-  return `<!DOCTYPE html>
+	return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -91,7 +86,7 @@ svg.dragging { cursor: grabbing; }
 </style>
 </head>
 <body>
-${nodes.length === 0 ? '<p id="empty">No notes indexed yet.</p>' : ''}
+${nodes.length === 0 ? '<p id="empty">No notes indexed yet.</p>' : ""}
 <svg id="svg">
   <defs>
     <marker id="arrow" markerWidth="8" markerHeight="8" refX="16" refY="3" orient="auto">

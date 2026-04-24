@@ -1,0 +1,57 @@
+import { ShadowRepoConfig } from "./shadow-repo";
+
+export interface NotesConfig extends ShadowRepoConfig {
+	enableCache?: boolean;
+}
+
+export interface DailyNoteOptions {
+	directory?: string;
+	filenameFormat?: string;
+}
+
+export interface ListNotesOptions {
+	tagFilter?: string;
+	branch?: string;
+}
+
+export interface NoteSummary {
+	rel: string;
+	title: string;
+	tags: string[];
+}
+
+export interface SearchOptions {
+	tagFilter?: string;
+}
+
+export interface SearchMatch {
+	fileName: string;
+	lineNumber: number;
+	content: string;
+}
+
+export interface ImportNoteOptions {
+	sourcePath: string;
+	onOverwrite?: () => Promise<boolean>;
+}
+
+export interface RenameResult {
+	filePath: string;
+	newContent: string;
+}
+
+export interface SyncResult {
+	switched: boolean;
+	from: string | null;
+	to: string | null;
+}
+
+export interface GraphNode {
+	id: string;
+	label: string;
+}
+
+export interface GraphEdge {
+	source: string;
+	target: string;
+}

@@ -21,6 +21,8 @@
 **Code Anchors**
 - the ability to link to specific code blocks or lines in the project files from notes
 
+**Extension should index all .md files**
+
 ## Extension
 **Commands**
 - extension command to switch branches 

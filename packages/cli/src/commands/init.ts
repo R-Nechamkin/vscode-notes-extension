@@ -1,27 +1,23 @@
-import * as path from 'path';
-import * as fs from 'fs';
-import { resolveConfig, getShadowRepo } from './shared';
+import * as path from "path";
+import * as fs from "fs";
+import { makeNotes, getShadowPath } from "../services/notes-factory";
 
 export function initCommand(args: string[]): void {
-  const projectPath = args[0] ? path.resolve(args[0]) : process.cwd();
+	const projectPath = args[0] ? path.resolve(args[0]) : process.cwd();
 
-  if (!fs.existsSync(path.join(projectPath, '.git'))) {
-    console.error(`Error: "${projectPath}" is not a git repository`);
-    process.exit(1);
-  }
+	if (!fs.existsSync(path.join(projectPath, ".git"))) {
+		console.error(`Error: "${projectPath}" is not a git repository`);
+		process.exit(1);
+	}
 
-  const shadowRepo = getShadowRepo(projectPath);
+	const notes = makeNotes(projectPath);
 
-  if (shadowRepo.isInitialized()) {
-    console.log(
-      `Notes repo already initialized for "${path.basename(projectPath)}"`
-    );
-    return;
-  }
+	if (notes.isInitialized()) {
+		console.log(`Notes repo already initialized for "${path.basename(projectPath)}"`);
+		return;
+	}
 
-  shadowRepo.init();
-  console.log(
-    `Initialized notes repo at: ${resolveConfig(projectPath).shadowPath}`
-  );
-  console.log(`Tracking project: ${projectPath}`);
+	notes.init();
+	console.log(`Initialized notes repo at: ${getShadowPath(projectPath)}`);
+	console.log(`Tracking project: ${projectPath}`);
 }
