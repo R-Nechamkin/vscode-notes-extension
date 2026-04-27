@@ -13,6 +13,7 @@ import { listNotes } from "./note-utils/noteSummary";
 import { renameLinks } from "./note-utils/renameLinks";
 import { findMarkdownFiles } from "./find-markdown-files";
 import { searchThroughFiles } from "./commands/searchThroughFiles";
+import { searchAllBranches } from "./commands/searchAllBranches";
 import { importMarkdown } from "./commands/import-file";
 import {
 	NotesConfig,
@@ -21,6 +22,8 @@ import {
 	NoteSummary,
 	SearchOptions,
 	SearchMatch,
+	BranchSearchMatch,
+	BranchSearchOptions,
 	ImportNoteOptions,
 	RenameResult,
 	SyncResult,
@@ -94,6 +97,10 @@ export class Notes {
 	search(query: string, options?: SearchOptions): SearchMatch[] {
 		const files = findMarkdownFiles(this.root);
 		return searchThroughFiles(files, this.root, query, options?.tagFilter);
+	}
+
+	searchAllBranches(query: string, options?: BranchSearchOptions): BranchSearchMatch[] {
+		return searchAllBranches(this.root, query, options);
 	}
 
 	getBestMatch(query: string): string | undefined {

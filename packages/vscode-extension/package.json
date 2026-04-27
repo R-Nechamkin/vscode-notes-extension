@@ -18,6 +18,7 @@
     "onView:notes.tags",
     "onView:notes.notesList",
     "onView:notes.orphans",
+    "onView:notes.crossBranchSearch",
     "onCustomEditor:notes.canvasEditor"
   ],
   "main": "./out/extension.js",
@@ -132,6 +133,11 @@
         {
           "id": "notes.orphans",
           "name": "Orphans & Placeholders"
+        },
+        {
+          "id": "notes.crossBranchSearch",
+          "name": "Search All Branches",
+          "type": "webview"
         }
       ]
     },

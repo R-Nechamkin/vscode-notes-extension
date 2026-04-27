@@ -15,6 +15,7 @@ export { parseCanvas } from "./parser/canvas-parser";
 
 // Supporting types (for US2+)
 export * from "./notes-types";
+export { searchAllBranches } from "./commands/searchAllBranches";
 
 // US2: Notes class + DiskWorkspace + graph
 export { Notes, ImportNoteResult } from "./notes";
