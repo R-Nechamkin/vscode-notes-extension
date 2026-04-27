@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { IWorkspace, NoteURI } from "@notes/core";
+import { IVault, Notes, NoteURI } from "@notes/core";
 
 /**
  * Tree data provider for the Connections panel.
@@ -10,7 +10,7 @@ export class ConnectionsProvider implements vscode.TreeDataProvider<ConnectionIt
 	readonly onDidChangeTreeData = this._onDidChangeTreeData.event;
 	private disposables: vscode.Disposable[] = [];
 
-	constructor(private workspace: IWorkspace) {
+	constructor(private notes: Notes) {
 		this.disposables.push(
 			vscode.window.onDidChangeActiveTextEditor(() => {
 				this.refresh();
@@ -22,6 +22,10 @@ export class ConnectionsProvider implements vscode.TreeDataProvider<ConnectionIt
 				this.refresh();
 			}),
 		});
+	}
+
+	private get workspace() {
+		return this.notes.vault;
 	}
 
 	refresh(): void {

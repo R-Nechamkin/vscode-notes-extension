@@ -1,8 +1,8 @@
-export { findMarkdownFiles } from "./find-markdown-files";
+export { findNoteFiles } from "./find-note-files";
 
 // Model types (US1)
 export { NoteURI } from "./model/uri";
-export { Resource, ResourceLink, Tag, Section, Connection } from "./model/resource";
+export { FileResource, FolderResource, TResource, ResourceLink, Tag, Section, Connection } from "./model/resource";
 export { CacheVault } from "./model/cache-vault";
 export { IVault } from "./interfaces/IVault";
 

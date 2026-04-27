@@ -1,22 +1,23 @@
 import { NoteURI } from "./uri";
-import { Resource } from "./resource";
+import { FolderResource, FileResource } from "./resource";
 import { Connection } from "./resource";
 import { IVault } from "../interfaces/IVault";
+import { listByFolder } from "./listByFolder";
 
 type WorkspaceListener = () => void;
 
 export class CacheVault implements IVault {
-	private resources: Map<string, Resource> = new Map();
+	private resources: Map<string, FileResource> = new Map();
 	private listeners: Set<WorkspaceListener> = new Set();
 
-	set(resource: Resource, emitChange = true): void {
+	set(resource: FileResource, emitChange = true): void {
 		this.resources.set(resource.uri.path, resource);
 		if (emitChange) {
 			this.notifyListeners();
 		}
 	}
 
-	get(uri: NoteURI): Resource | undefined {
+	get(uri: NoteURI): FileResource | undefined {
 		return this.resources.get(uri.path);
 	}
 
@@ -46,7 +47,7 @@ export class CacheVault implements IVault {
 		};
 	}
 
-	find(target: string): Resource | undefined {
+	find(target: string): FileResource | undefined {
 		// Exact path match
 		const exact = this.resources.get(target);
 		if (exact) return exact;
@@ -65,8 +66,12 @@ export class CacheVault implements IVault {
 		return undefined;
 	}
 
-	list(): Resource[] {
+	list(): FileResource[] {
 		return Array.from(this.resources.values());
+	}
+
+	listByFolder() {
+		return listByFolder(this.list());
 	}
 
 	getConnections(uri: NoteURI): Connection[] {
@@ -99,7 +104,7 @@ export class CacheVault implements IVault {
 		return backlinks;
 	}
 
-	getOrphans(): Resource[] {
+	getOrphans(): FileResource[] {
 		return this.list().filter(resource => this.getBacklinks(resource.uri).length === 0);
 	}
 

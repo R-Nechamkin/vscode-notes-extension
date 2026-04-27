@@ -1,24 +1,20 @@
+import { Command } from "commander";
 import { makeNotes } from "../services/notes-factory";
 
 export function searchCommand(args: string[]): void {
-	const positional: string[] = [];
-	let tagFilter: string | undefined;
-	let allBranches = false;
-	let isRegex = false;
+	const program = new Command()
+		.arguments("<query...>")
+		.option("--tag <tag>", "Filter by tag")
+		.option("--all-branches", "Search all branches")
+		.option("--regex", "Treat query as a regular expression")
+		.parse(args, { from: "user" });
 
-	for (let i = 0; i < args.length; i++) {
-		if (args[i] === "--tag" && args[i + 1]) {
-			tagFilter = args[++i].toLowerCase();
-		} else if (args[i] === "--all-branches") {
-			allBranches = true;
-		} else if (args[i] === "--regex") {
-			isRegex = true;
-		} else {
-			positional.push(args[i]);
-		}
-	}
+	const options = program.opts();
+	const tagFilter = options.tag?.toLowerCase();
+	const isRegex = !!options.regex;
+	const allBranches = !!options.allBranches;
 
-	const query = isRegex ? positional.join(" ") : positional.join(" ").toLowerCase();
+	const query = isRegex ? program.args.join(" ") : program.args.join(" ").toLowerCase();
 
 	if (!query) {
 		console.error("Usage: notes search <query> [--tag <tag>] [--all-branches] [--regex]");

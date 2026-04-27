@@ -1,16 +1,17 @@
 import * as fs from "fs";
 import { IVault } from "../interfaces/IVault";
 import { NoteURI } from "./uri";
-import { Resource } from "./resource";
+import { FolderResource, FileResource } from "./resource";
 import { Connection } from "./resource";
-import { findMarkdownFiles } from "../find-markdown-files";
+import { findNoteFiles } from "../find-note-files";
 import { parseMarkdown } from "../parser/markdown-parser";
+import { listByFolder } from "./listByFolder";
 
 export class DiskVault implements IVault {
 	constructor(private readonly notesRoot: string) {}
 
 	// --- Mutations (no-ops) ---
-	set(_resource: Resource, _emitChange?: boolean): void {}
+	set(_resource: FileResource, _emitChange?: boolean): void {}
 	delete(_uri: NoteURI, _emitChange?: boolean): boolean {
 		return false;
 	}
@@ -21,21 +22,25 @@ export class DiskVault implements IVault {
 	}
 
 	// --- Queries ---
-	list(): Resource[] {
-		const files = findMarkdownFiles(this.notesRoot);
+	list(): FileResource[] {
+		const files = findNoteFiles(this.notesRoot, true);
 		return files.map(filePath => {
 			const content = fs.readFileSync(filePath, "utf-8");
 			return parseMarkdown(NoteURI.file(filePath), content);
 		});
 	}
 
-	get(uri: NoteURI): Resource | undefined {
+	listByFolder() {
+		return listByFolder(this.list());
+	}
+
+	get(uri: NoteURI): FileResource | undefined {
 		if (!fs.existsSync(uri.path)) return undefined;
 		const content = fs.readFileSync(uri.path, "utf-8");
 		return parseMarkdown(uri, content);
 	}
 
-	find(target: string): Resource | undefined {
+	find(target: string): FileResource | undefined {
 		for (const resource of this.list()) {
 			if (resource.uri.path === target) return resource;
 			if (resource.title === target) return resource;
@@ -73,7 +78,7 @@ export class DiskVault implements IVault {
 		return [...this.getLinks(uri), ...this.getBacklinks(uri)];
 	}
 
-	getOrphans(): Resource[] {
+	getOrphans(): FileResource[] {
 		return this.list().filter(r => this.getBacklinks(r.uri).length === 0);
 	}
 

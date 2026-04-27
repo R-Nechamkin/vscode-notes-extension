@@ -1,13 +1,13 @@
 import * as path from "path";
 import * as vscode from "vscode";
-import { Resource, IWorkspace } from "@notes/core";
+import { IVault, TResource, FolderResource, FileResource } from "@notes/core";
 
 export class NotesListProvider implements vscode.TreeDataProvider<NotesListItem>, vscode.Disposable {
 	private onDidChangeTreeDataEmitter = new vscode.EventEmitter<NotesListItem | undefined>();
 	readonly onDidChangeTreeData = this.onDidChangeTreeDataEmitter.event;
 	private disposeWorkspaceSubscription: () => void;
 
-	constructor(private workspace: IWorkspace) {
+	constructor(private workspace: IVault) {
 		this.disposeWorkspaceSubscription = this.workspace.subscribe(() => {
 			this.refresh();
 		});
@@ -28,19 +28,19 @@ export class NotesListProvider implements vscode.TreeDataProvider<NotesListItem>
 
 	getChildren(element?: NotesListItem): NotesListItem[] {
 		if (element) {
+			if (element.data?.type === "folder") {
+				return element.data.children.map(child => createNoteItem(child));
+			}
 			return [];
 		}
 
-		const resources = this.workspace
-			.list()
-			.slice()
-			.sort((left, right) => left.title.localeCompare(right.title));
+		const roots = this.workspace.listByFolder();
 
-		if (resources.length === 0) {
+		if (roots.length === 0) {
 			return [new NotesListItem("No notes indexed yet", vscode.TreeItemCollapsibleState.None, "empty")];
 		}
 
-		return resources.map(resource => createNoteItem(resource));
+		return roots.map(root => createNoteItem(root));
 	}
 }
 
@@ -48,8 +48,8 @@ class NotesListItem extends vscode.TreeItem {
 	constructor(
 		label: string,
 		collapsibleState: vscode.TreeItemCollapsibleState,
-		kind: "note" | "empty",
-		resource?: Resource
+		public readonly kind: "note" | "folder" | "empty",
+		public readonly data?: TResource
 	) {
 		super(label, collapsibleState);
 
@@ -58,22 +58,37 @@ class NotesListItem extends vscode.TreeItem {
 			return;
 		}
 
-		if (!resource) {
+		this.contextValue = kind;
+		this.iconPath = new vscode.ThemeIcon(kind);
+
+		if (kind === "folder" && data) {
+			this.resourceUri = vscode.Uri.file(data.uri.path);
 			return;
 		}
 
-		this.description = path.basename(resource.uri.path);
-		this.resourceUri = vscode.Uri.file(resource.uri.path);
-		this.contextValue = "note";
-		this.command = {
-			command: "vscode.open",
-			title: "Open Note",
-			arguments: [vscode.Uri.file(resource.uri.path)],
-		};
-		this.iconPath = new vscode.ThemeIcon("note");
+		if (kind === "note" && data) {
+			const resource = data as FileResource;
+			this.description = path.basename(resource.uri.path);
+			this.resourceUri = vscode.Uri.file(resource.uri.path);
+			this.command = {
+				command: "vscode.open",
+				title: "Open Note",
+				arguments: [vscode.Uri.file(resource.uri.path)],
+			};
+		}
 	}
 }
 
-function createNoteItem(resource: Resource): NotesListItem {
-	return new NotesListItem(resource.title, vscode.TreeItemCollapsibleState.None, "note", resource);
+function createNoteItem(resource: TResource): NotesListItem {
+	if (resource.type === "folder") {
+		const hasChildren = resource.children.length > 0;
+		return new NotesListItem(
+			resource.title,
+			hasChildren ? vscode.TreeItemCollapsibleState.Collapsed : vscode.TreeItemCollapsibleState.None,
+			"folder",
+			resource
+		);
+	} else {
+		return new NotesListItem(resource.title, vscode.TreeItemCollapsibleState.None, "note", resource);
+	}
 }

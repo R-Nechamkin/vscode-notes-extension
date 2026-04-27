@@ -1,5 +1,5 @@
 import { NoteURI } from "../model/uri";
-import { Resource, ResourceLink } from "../model/resource";
+import { FileResource, ResourceLink } from "../model/resource";
 import type { CanvasDocument } from "../model/canvas-types";
 
 const WIKILINK_RE = /(!?)\[\[([^\]]+)\]\]/g;
@@ -9,7 +9,7 @@ const MARKDOWN_LINK_RE = /\[([^\]]*)\]\(([^)]+)\)/g;
  * Parse a .canvas JSON document into a Resource so the vault graph
  * includes links embedded in canvas text nodes.
  */
-export function parseCanvas(uri: NoteURI, canvas: CanvasDocument): Resource {
+export function parseCanvas(uri: NoteURI, canvas: CanvasDocument): FileResource {
 	const links: ResourceLink[] = [];
 
 	for (const node of canvas.nodes ?? []) {
@@ -31,6 +31,7 @@ export function parseCanvas(uri: NoteURI, canvas: CanvasDocument): Resource {
 	const title = basename.replace(/\.canvas$/, "");
 
 	return {
+		type: "file",
 		uri,
 		title,
 		links,

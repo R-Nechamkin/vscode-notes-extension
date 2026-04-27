@@ -21,11 +21,22 @@ export interface Section {
 export interface Resource {
 	uri: NoteURI;
 	title: string;
+	type: "file" | "folder";
+}
+
+export interface FileResource extends Resource {
+	type: "file";
 	links: ResourceLink[];
 	tags: Tag[];
 	sections: Section[];
 	properties: Record<string, unknown>;
 }
+export interface FolderResource extends Resource {
+	type: "folder";
+	children: TResource[];
+}
+
+export type TResource = FileResource | FolderResource;
 
 export interface Connection {
 	source: NoteURI;

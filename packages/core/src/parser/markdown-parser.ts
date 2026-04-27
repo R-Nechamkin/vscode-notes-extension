@@ -1,19 +1,19 @@
 import { NoteURI } from "../model/uri";
-import { Resource, ResourceLink, Tag, Section } from "../model/resource";
+import { FileResource, ResourceLink, Tag, Section } from "../model/resource";
 
 /**
  * Parse a markdown file into a Resource.
  * Extracts: title, frontmatter properties, wikilinks, tags, sections.
  * No VS Code dependencies.
  */
-export function parseMarkdown(uri: NoteURI, content: string): Resource {
+export function parseMarkdown(uri: NoteURI, content: string): FileResource {
 	const { properties, body } = parseFrontmatter(content);
 	const title = extractTitle(uri, properties, body);
 	const links = extractLinks(body);
 	const tags = extractTags(properties, body);
 	const sections = extractSections(body);
 
-	return { uri, title, links, tags, sections, properties };
+	return { uri, title, links, tags, sections, properties, type: "file" };
 }
 
 function parseFrontmatter(content: string): {

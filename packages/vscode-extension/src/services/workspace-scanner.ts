@@ -1,63 +1,60 @@
 import * as vscode from "vscode";
-import * as path from "path";
 import * as fs from "fs";
-import { IWorkspace as IVault, NoteURI, parseMarkdown, parseCanvas } from "@notes/core";
+import { IVault, NoteURI, parseMarkdown, parseCanvas, findNoteFiles, Notes } from "@notes/core";
+
+function shouldScanFullWorkspace() {
+	const config = vscode.workspace.getConfiguration("notes");
+	const panelScope = config.get<string>("panels.scope", "notes");
+	return panelScope === "workspace";
+}
 
 /**
  * Scans the workspace for markdown files and builds the notes Vault model.
  * Watches for file changes to keep the model up to date.
  */
-export function activateWorkspaceScanner(vault: IVault, scanRoots: string[]): vscode.Disposable {
+export function activateWorkspaceScanner(notes: Notes, projectPath: string): vscode.Disposable {
 	const disposables: vscode.Disposable[] = [];
 
-	for (const scanRoot of scanRoots) {
-		scanDirectory(scanRoot, vault);
+	const { vault } = notes;
 
-		const mdPattern = new vscode.RelativePattern(scanRoot, "**/*.md");
-		const mdWatcher = vscode.workspace.createFileSystemWatcher(mdPattern);
-		mdWatcher.onDidCreate(uri => {
-			loadFile(uri.fsPath, vault);
-		});
-		mdWatcher.onDidChange(uri => {
-			loadFile(uri.fsPath, vault);
-		});
-		mdWatcher.onDidDelete(uri => {
-			vault.delete(NoteURI.file(uri.fsPath));
-		});
-		disposables.push(mdWatcher);
-
-		const canvasPattern = new vscode.RelativePattern(scanRoot, "**/*.canvas");
-		const canvasWatcher = vscode.workspace.createFileSystemWatcher(canvasPattern);
-		canvasWatcher.onDidCreate(uri => {
-			loadFile(uri.fsPath, vault);
-		});
-		canvasWatcher.onDidChange(uri => {
-			loadFile(uri.fsPath, vault);
-		});
-		canvasWatcher.onDidDelete(uri => {
-			vault.delete(NoteURI.file(uri.fsPath));
-		});
-		disposables.push(canvasWatcher);
+	const files = findNoteFiles(notes.root, true);
+	for (const file of files) {
+		loadFile(file, vault, false);
 	}
 
-	vault.refresh();
+	const notesRepoPattern = new vscode.RelativePattern(notes.root, "**/*");
+	const notesWatcher = vscode.workspace.createFileSystemWatcher(notesRepoPattern);
+	configureWatcher(notes, notesWatcher);
+	disposables.push(notesWatcher);
+
+	if (shouldScanFullWorkspace()) {
+		const files = findNoteFiles(projectPath, false);
+		for (const file of files) {
+			loadFile(file, vault, false);
+		}
+
+		const pattern = new vscode.RelativePattern(projectPath, "**/*.{md,canvas}");
+		const watcher = vscode.workspace.createFileSystemWatcher(pattern);
+		configureWatcher(notes, watcher);
+		disposables.push(watcher);
+	}
+
+	notes.vault.refresh();
 
 	return vscode.Disposable.from(...disposables);
 }
 
-function scanDirectory(dir: string, vault: IVault): void {
-	if (!fs.existsSync(dir)) return;
-
-	const entries = fs.readdirSync(dir, { withFileTypes: true });
-	for (const entry of entries) {
-		const fullPath = path.join(dir, entry.name);
-		if (entry.isDirectory()) {
-			if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
-			scanDirectory(fullPath, vault);
-		} else if (entry.name.endsWith(".md") || entry.name.endsWith(".canvas")) {
-			loadFile(fullPath, vault, false);
-		}
-	}
+function configureWatcher(notes: Notes, watcher: vscode.FileSystemWatcher) {
+	const { vault } = notes;
+	watcher.onDidCreate(uri => {
+		loadFile(uri.fsPath, vault);
+	});
+	watcher.onDidChange(uri => {
+		loadFile(uri.fsPath, vault);
+	});
+	watcher.onDidDelete(uri => {
+		vault.delete(NoteURI.file(uri.fsPath));
+	});
 }
 
 function loadFile(filePath: string, vault: IVault, emitChange = true): void {

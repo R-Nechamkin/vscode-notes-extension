@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
-import { IWorkspace } from "@notes/core";
+import { IVault } from "@notes/core";
 
-export function activateGraphPanel(context: vscode.ExtensionContext, workspace: IWorkspace): void {
+export function activateGraphPanel(context: vscode.ExtensionContext, workspace: IVault): void {
 	let panel: vscode.WebviewPanel | undefined;
 	let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 
