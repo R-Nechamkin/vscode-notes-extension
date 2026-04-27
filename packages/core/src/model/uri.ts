@@ -31,9 +31,25 @@ export class NoteURI {
 	}
 
 	resolve(relativePath: string): NoteURI {
+		// Separate fragment from path
+		const hashIdx = relativePath.indexOf("#");
+		const pathPart = hashIdx >= 0 ? relativePath.slice(0, hashIdx) : relativePath;
+		const fragment = hashIdx >= 0 ? relativePath.slice(hashIdx + 1) : "";
+
 		const dir = this.getDirectory();
-		const resolved = `${dir}/${relativePath}`.replace(/\/+/g, "/");
-		return new NoteURI(this.scheme, resolved, "");
+		const raw = `${dir}/${pathPart}`.split("/");
+
+		// Normalize . and .. segments
+		const normalized: string[] = [];
+		for (const part of raw) {
+			if (part === "..") {
+				normalized.pop();
+			} else if (part !== ".") {
+				normalized.push(part);
+			}
+		}
+
+		return new NoteURI(this.scheme, normalized.join("/"), fragment);
 	}
 
 	toString(): string {

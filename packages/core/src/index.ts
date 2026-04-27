@@ -10,7 +10,7 @@ export { IVault } from "./interfaces/IVault";
 export * from "./model/canvas-types";
 
 // Parsers (US1)
-export { parseMarkdown } from "./parser/markdown-parser";
+export { parseMarkdown, parseWiklink } from "./parser/markdown-parser";
 export { parseCanvas } from "./parser/canvas-parser";
 
 // Supporting types (for US2+)

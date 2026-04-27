@@ -9,7 +9,7 @@ import { FileResource, ResourceLink, Tag, Section } from "../model/resource";
 export function parseMarkdown(uri: NoteURI, content: string): FileResource {
 	const { properties, body } = parseFrontmatter(content);
 	const title = extractTitle(uri, properties, body);
-	const links = extractLinks(body);
+	const links = extractLinks(uri, body);
 	const tags = extractTags(properties, body);
 	const sections = extractSections(body);
 
@@ -49,7 +49,15 @@ function extractTitle(uri: NoteURI, properties: Record<string, unknown>, body: s
 	return uri.getBasename().replace(/\.[^.]+$/, "");
 }
 
-function extractLinks(body: string): ResourceLink[] {
+export function parseWiklink(wiklinkText: string) {
+	const inner = wiklinkText.slice(2, -2);
+	const pipeIdx = inner.indexOf("|");
+	const target = pipeIdx >= 0 ? inner.slice(0, pipeIdx).trim() : inner.trim();
+	const alias = pipeIdx >= 0 ? inner.slice(pipeIdx + 1).trim() : undefined;
+	return { target, alias };
+}
+
+function extractLinks(uri: NoteURI, body: string): ResourceLink[] {
 	const links: ResourceLink[] = [];
 
 	// Wikilinks: [[target]], [[target|alias]], ![[embed]]
@@ -58,14 +66,12 @@ function extractLinks(body: string): ResourceLink[] {
 	while ((match = wikiRe.exec(body)) !== null) {
 		const isEmbed = match[1] === "!";
 		const inner = match[2];
-		const pipeIdx = inner.indexOf("|");
-		const target = pipeIdx >= 0 ? inner.slice(0, pipeIdx).trim() : inner.trim();
-		const alias = pipeIdx >= 0 ? inner.slice(pipeIdx + 1).trim() : undefined;
+		const { target, alias } = parseWiklink(`[[${inner}]]`);
 
 		links.push({
 			type: "wikilink",
 			rawText: match[0],
-			target,
+			target: { title: target },
 			isEmbed,
 			alias,
 		});
@@ -77,7 +83,10 @@ function extractLinks(body: string): ResourceLink[] {
 		links.push({
 			type: "markdown-link",
 			rawText: match[0],
-			target: match[2].trim(),
+			target: {
+				uri: uri.resolve(match[2].trim()),
+				title: match[1] || undefined,
+			},
 			isEmbed: false,
 			alias: match[1] || undefined,
 		});

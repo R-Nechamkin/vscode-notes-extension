@@ -1,11 +1,11 @@
 import * as vscode from "vscode";
-import { IWorkspace, NoteURI } from "@notes/core";
+import { IVault, NoteURI, parseWiklink } from "@notes/core";
 
 /**
  * Markdown preview enhancement: renders [[wikilinks]] as real links
  * in the VS Code markdown preview pane.
  */
-export function activateMarkdownPreview(context: vscode.ExtensionContext, workspace: IWorkspace): void {
+export function activateMarkdownPreview(context: vscode.ExtensionContext, workspace: IVault): void {
 	// Hover provider: show wikilink target title + first paragraph on hover
 	context.subscriptions.push(
 		vscode.languages.registerHoverProvider("markdown", {
@@ -18,7 +18,7 @@ export function activateMarkdownPreview(context: vscode.ExtensionContext, worksp
 				const pipeIdx = inner.indexOf("|");
 				const target = pipeIdx >= 0 ? inner.slice(0, pipeIdx).trim() : inner.trim();
 
-				const resource = workspace.find(target);
+				const resource = workspace.find({ title: target });
 				if (!resource) {
 					return new vscode.Hover(new vscode.MarkdownString(`**[[${target}]]** — _note not found_`));
 				}
@@ -50,11 +50,9 @@ export function activateMarkdownPreview(context: vscode.ExtensionContext, worksp
 				if (!range) return;
 
 				const text = document.getText(range);
-				const inner = text.slice(2, -2);
-				const pipeIdx = inner.indexOf("|");
-				const target = pipeIdx >= 0 ? inner.slice(0, pipeIdx).trim() : inner.trim();
+				const { target } = parseWiklink(text);
 
-				const resource = workspace.find(target);
+				const resource = workspace.find({ title: target });
 				if (!resource) return;
 
 				return new vscode.Location(vscode.Uri.file(resource.uri.path), new vscode.Position(0, 0));

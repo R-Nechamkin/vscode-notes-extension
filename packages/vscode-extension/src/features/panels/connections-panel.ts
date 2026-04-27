@@ -74,7 +74,7 @@ export class ConnectionsProvider implements vscode.TreeDataProvider<ConnectionIt
 				const source = this.workspace.get(bl.source);
 				if (source) {
 					items.push(
-						new ConnectionItem(source.title, vscode.TreeItemCollapsibleState.None, "backlink", bl.source)
+						new ConnectionItem(source.title, vscode.TreeItemCollapsibleState.None, "backlink", source.uri)
 					);
 				}
 			}
@@ -86,7 +86,7 @@ export class ConnectionsProvider implements vscode.TreeDataProvider<ConnectionIt
 				const target = this.workspace.get(link.target);
 				if (target) {
 					items.push(
-						new ConnectionItem(target.title, vscode.TreeItemCollapsibleState.None, "link", link.target)
+						new ConnectionItem(target.title, vscode.TreeItemCollapsibleState.None, "link", target.uri)
 					);
 				}
 			}

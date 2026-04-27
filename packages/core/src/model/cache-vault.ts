@@ -47,20 +47,24 @@ export class CacheVault implements IVault {
 		};
 	}
 
-	find(target: string): FileResource | undefined {
-		// Exact path match
-		const exact = this.resources.get(target);
-		if (exact) return exact;
-
-		// Search by title
-		for (const resource of this.resources.values()) {
-			if (resource.title === target) return resource;
+	find(target: { uri?: NoteURI; title?: string }): FileResource | undefined {
+		if (target.uri) {
+			const exact = this.resources.get(target.uri.path);
+			if (exact) return exact;
 		}
 
-		// Search by basename (without extension)
-		for (const resource of this.resources.values()) {
-			const base = resource.uri.getBasename().replace(/\.[^.]+$/, "");
-			if (base === target) return resource;
+		if (target.title) {
+			const title = target.title;
+			// Search by title
+			for (const resource of this.resources.values()) {
+				if (resource.title === title) return resource;
+			}
+
+			// Search by basename (without extension)
+			for (const resource of this.resources.values()) {
+				const base = resource.uri.getBasename().replace(/\.[^.]+$/, "");
+				if (base === title) return resource;
+			}
 		}
 
 		return undefined;
@@ -108,14 +112,14 @@ export class CacheVault implements IVault {
 		return this.list().filter(resource => this.getBacklinks(resource.uri).length === 0);
 	}
 
-	getPlaceholders(): string[] {
+	getPlaceholders(): { uri?: NoteURI; title?: string }[] {
 		const seen = new Set<string>();
-		const placeholders: string[] = [];
+		const placeholders: { uri?: NoteURI; title?: string }[] = [];
 		for (const resource of this.resources.values()) {
 			for (const link of resource.links) {
-				if (link.type !== "wikilink") continue;
-				if (seen.has(link.target)) continue;
-				seen.add(link.target);
+				const key = link.target.uri?.path || link.target.title;
+				if (!key || seen.has(key)) continue;
+				seen.add(key);
 				if (!this.find(link.target)) {
 					placeholders.push(link.target);
 				}

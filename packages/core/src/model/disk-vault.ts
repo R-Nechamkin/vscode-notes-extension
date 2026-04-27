@@ -40,12 +40,14 @@ export class DiskVault implements IVault {
 		return parseMarkdown(uri, content);
 	}
 
-	find(target: string): FileResource | undefined {
+	find(target: { uri?: NoteURI; title?: string }): FileResource | undefined {
 		for (const resource of this.list()) {
-			if (resource.uri.path === target) return resource;
-			if (resource.title === target) return resource;
-			const base = resource.uri.getBasename().replace(/\.[^.]+$/, "");
-			if (base === target) return resource;
+			if (target.uri && resource.uri.path === target.uri.path) return resource;
+			if (target.title) {
+				if (resource.title === target.title) return resource;
+				const base = resource.uri.getBasename().replace(/\.[^.]+$/, "");
+				if (base === target.title) return resource;
+			}
 		}
 		return undefined;
 	}
@@ -82,14 +84,14 @@ export class DiskVault implements IVault {
 		return this.list().filter(r => this.getBacklinks(r.uri).length === 0);
 	}
 
-	getPlaceholders(): string[] {
+	getPlaceholders(): { uri?: NoteURI; title?: string }[] {
 		const seen = new Set<string>();
-		const placeholders: string[] = [];
+		const placeholders: { uri?: NoteURI; title?: string }[] = [];
 		for (const resource of this.list()) {
 			for (const link of resource.links) {
-				if (link.type !== "wikilink") continue;
-				if (seen.has(link.target)) continue;
-				seen.add(link.target);
+				const key = link.target.uri?.path || link.target.title;
+				if (!key || seen.has(key)) continue;
+				seen.add(key);
 				if (!this.find(link.target)) placeholders.push(link.target);
 			}
 		}

@@ -3,7 +3,7 @@ import { NoteURI } from "./uri";
 export interface ResourceLink {
 	type: "wikilink" | "markdown-link";
 	rawText: string;
-	target: string;
+	target: { uri?: NoteURI; title?: string };
 	isEmbed: boolean;
 	alias?: string;
 }

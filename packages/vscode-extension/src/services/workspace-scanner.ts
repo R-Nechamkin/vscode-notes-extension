@@ -59,6 +59,9 @@ function configureWatcher(notes: Notes, watcher: vscode.FileSystemWatcher) {
 
 function loadFile(filePath: string, vault: IVault, emitChange = true): void {
 	try {
+		if (isHiddenFile(filePath)) {
+			return;
+		}
 		const content = fs.readFileSync(filePath, "utf-8");
 		const uri = NoteURI.file(filePath);
 		if (filePath.endsWith(".canvas")) {
@@ -72,4 +75,8 @@ function loadFile(filePath: string, vault: IVault, emitChange = true): void {
 	} catch {
 		// Skip files that can't be read or parsed
 	}
+}
+
+function isHiddenFile(filePath: string): boolean {
+	return filePath.split("/").some(part => part.startsWith(".") && part !== ".notes");
 }

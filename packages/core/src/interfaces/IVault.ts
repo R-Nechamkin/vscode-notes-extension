@@ -10,13 +10,13 @@ export interface IVault {
 	refresh(): void;
 	// Queries
 	get(uri: NoteURI): FileResource | undefined;
-	find(target: string): FileResource | undefined;
+	find(target: { uri?: NoteURI; title?: string }): FileResource | undefined;
 	list(): FileResource[];
 	listByFolder(): TResource[];
 	getLinks(uri: NoteURI): Connection[];
 	getBacklinks(uri: NoteURI): Connection[];
 	getConnections(uri: NoteURI): Connection[];
 	getOrphans(): FileResource[];
-	getPlaceholders(): string[];
+	getPlaceholders(): { uri?: NoteURI; title?: string }[];
 	subscribe(listener: () => void): () => void;
 }
