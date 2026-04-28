@@ -47,15 +47,16 @@
 | `notes.shadowRepo.autoCommitOnSave` | `false` | Auto-commit whenever a note file is saved |
 | `notes.files.include` | `["**/*.md"]` | Glob patterns for files to include as notes |
 | `notes.files.exclude` | `["**/node_modules/**", "**/.git/**"]` | Glob patterns for files to exclude |
-| `notes.panels.scope` | `"notes"` | Index only the shadow repo (`notes`) or all workspace markdown (`workspace`) |
+| `notes.panels.scope` | `"notes"` | `"notes"` = index shadow repo only; `"workspace"` = also show all workspace markdown in a separate **Workspace Files** tab |
 | `notes.dailyNote.directory` | `"daily"` | Subdirectory for daily notes |
 | `notes.dailyNote.filenameFormat` | `"YYYY-MM-DD"` | Daily note filename format (dayjs format) |
 | `notes.templates.directory` | `".notes/templates"` | Directory for note templates |
 | `notes.links.format` | `"wikilink"` | Default link format for new links (`wikilink` or `markdown`) |
+| `notes.globalNotes.display` | `"separate"` | `"separate"` = global notes in their own **Global Notes** tab; `"merged"` = global notes as a folder inside the main Notes tab |
 
 ### Panels
 
-The **Notes Panel** lives in the VS Code activity bar (notebook icon) and contains 4 views:
+The **Notes Panel** lives in the VS Code activity bar (notebook icon) and contains up to 6 views:
 
 #### Connections (`notes.connections`)
 
@@ -79,6 +80,15 @@ Alphabetical list of all indexed notes.
 
 - Click any note to open it
 - **Right-click → Delete Note** — permanently deletes the file (confirms before deleting)
+- When `notes.globalNotes.display` is `"merged"`, a collapsible **Global Notes** folder appears at the bottom showing all notes from `~/.notes/_global/`
+
+#### Global Notes (`notes.globalNotesList`)
+
+Visible when `notes.globalNotes.display` is `"separate"` (default). Lists all notes in `~/.notes/_global/` — not tied to any branch, always present regardless of the current project branch. Click any note to open it.
+
+#### Workspace Files (`notes.workspaceFiles`)
+
+Visible when `notes.panels.scope` is `"workspace"`. Shows a browsable folder tree of all `.md` and `.canvas` files in the project directory. These files are kept separate from the shadow notes vault — the Notes, Tags, and Connections panels continue to show only shadow repo notes.
 
 #### Search All Branches (`notes.crossBranchSearch`)
 
@@ -86,6 +96,7 @@ Webview panel for searching across every branch in the shadow repo without switc
 
 - Type a query and press **Enter** or click **Search**
 - Toggle the **`.*`** button to treat the query as a regular expression (case-insensitive)
+- Toggle the **`WS`** button to also search all `.md`/`.canvas` files in the project directory — results appear under a `_workspace` group. Off by default.
 - Results are grouped by **branch → file**, with match counts at each level
 - The current branch searches from disk, so uncommitted and untracked files are included
 - Click a branch or file header to **collapse/expand** its results

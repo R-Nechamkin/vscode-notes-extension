@@ -107,7 +107,7 @@ Open the Command Palette (`Ctrl+Shift+P`) and search `Notes`:
 
 ## Activity Bar Panels
 
-Click the notebook icon in the activity bar. Five panels:
+Click the notebook icon in the activity bar. Up to 6 panels:
 
 ### Connections
 
@@ -121,6 +121,16 @@ Lists every `#tag` across all indexed notes. Each tag is expandable to show note
 
 Browsable list of all notes in the shadow repo. Right-click → **Delete Note** to remove a note with confirmation.
 
+When `notes.globalNotes.display` is `"merged"`, a collapsible **Global Notes** folder appears at the bottom of this panel.
+
+### Global Notes
+
+Visible when `notes.globalNotes.display` is `"separate"` (default). Lists all files in `~/.notes/_global/` — not tied to any branch. Always visible regardless of which project branch is active. Click any note to open it. Creates the directory automatically when you create your first global note.
+
+### Workspace Files
+
+Visible when `notes.panels.scope` is `"workspace"`. Shows a browsable folder tree of all `.md` and `.canvas` files in your project directory. Kept completely separate from the shadow notes — the Notes, Tags, and Connections panels are unaffected.
+
 
 ### Search All Branches
 
@@ -128,6 +138,7 @@ Full-text search across every branch in the shadow repo without switching branch
 
 - Type a query and press **Enter** or **Search**
 - Toggle **`.*`** for regex mode (case-insensitive)
+- Toggle **`WS`** to also search all `.md`/`.canvas` files in the project directory — results appear under a `_workspace` group. Off by default (can be slow on large codebases).
 - Results grouped by **branch → file**; the current branch includes uncommitted and untracked files
 - **Global notes** (`~/.notes/_global/`) always appear under a `_global` group — they are never branch-scoped and always included
 - Click a branch or file header to collapse/expand its results
@@ -247,8 +258,9 @@ Configure under **Settings → Notes Program** or in `settings.json`:
 | `notes.shadowRepo.autoCommitOnSave` | `false` | Commit the shadow repo whenever any note is saved |
 | `notes.files.include` | `["**/*.md"]` | Glob patterns for files to index as notes |
 | `notes.files.exclude` | `["**/node_modules/**", "**/.git/**"]` | Glob patterns to exclude from indexing |
-| `notes.panels.scope` | `"notes"` | `"notes"` = index shadow repo only; `"workspace"` = index all Markdown across every workspace folder |
+| `notes.panels.scope` | `"notes"` | `"notes"` = shadow repo only; `"workspace"` = also show a **Workspace Files** tab with all project markdown |
 | `notes.dailyNote.directory` | `"daily"` | Subdirectory in the shadow repo for daily notes |
 | `notes.dailyNote.filenameFormat` | `"YYYY-MM-DD"` | Filename format for daily notes (dayjs format) |
 | `notes.templates.directory` | `".notes/templates"` | Directory for note templates |
 | `notes.links.format` | `"wikilink"` | Default link format: `"wikilink"` (`[[…]]`) or `"markdown"` (`[…](…)`) |
+| `notes.globalNotes.display` | `"separate"` | `"separate"` = global notes in their own sidebar tab; `"merged"` = global notes as a folder inside the Notes tab |
