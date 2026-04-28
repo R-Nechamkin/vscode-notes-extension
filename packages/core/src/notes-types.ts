@@ -32,10 +32,13 @@ export interface SearchMatch {
 
 export interface BranchSearchMatch extends SearchMatch {
 	branch: string;
+	matchStart?: number;
+	matchEnd?: number;
 }
 
 export interface BranchSearchOptions {
 	branches?: string[];
+	isRegex?: boolean;
 }
 
 export interface ImportNoteOptions {

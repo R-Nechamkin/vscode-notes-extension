@@ -28,7 +28,28 @@ export function searchAllBranches(
 	}
 
 	const results: BranchSearchMatch[] = [];
-	const q = query.toLowerCase();
+
+	type MatchResult = { start: number; end: number } | null;
+	let matcher: (line: string) => MatchResult;
+
+	if (options?.isRegex) {
+		let re: RegExp;
+		try {
+			re = new RegExp(query, "i");
+		} catch {
+			return [];
+		}
+		matcher = (line: string) => {
+			const m = re.exec(line);
+			return m ? { start: m.index, end: m.index + m[0].length } : null;
+		};
+	} else {
+		const q = query.toLowerCase();
+		matcher = (line: string) => {
+			const idx = line.toLowerCase().indexOf(q);
+			return idx === -1 ? null : { start: idx, end: idx + q.length };
+		};
+	}
 
 	for (const branch of branches) {
 		let lsOutput: string;
@@ -61,12 +82,15 @@ export function searchAllBranches(
 
 			const lines = content.split("\n");
 			for (let i = 0; i < lines.length; i++) {
-				if (lines[i].toLowerCase().includes(q)) {
+				const m = matcher(lines[i]);
+				if (m) {
 					results.push({
 						branch,
 						fileName: file,
 						lineNumber: i + 1,
 						content: lines[i],
+						matchStart: m.start,
+						matchEnd: m.end,
 					});
 				}
 			}
