@@ -2,6 +2,7 @@ import { ShadowRepoConfig } from "./shadow-repo";
 
 export interface NotesConfig extends ShadowRepoConfig {
 	enableCache?: boolean;
+	globalNotesPath?: string;
 }
 
 export interface DailyNoteOptions {

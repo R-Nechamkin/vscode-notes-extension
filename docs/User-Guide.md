@@ -89,6 +89,7 @@ Open the Command Palette (`Ctrl+Shift+P`) and search `Notes`:
 |---------|----------|-------------|
 | `Notes: Open Note` | — | Quick-pick any indexed note by title and open it |
 | `Notes: Create Note` | — | Prompt for a title, create a new `.md` with YAML frontmatter |
+| `Notes: Create Global Note` | — | Prompt for a title, create a note in `~/.notes/_global/` — not tied to any branch, always editable, and shows up in **Search All Branches** under the `_global` group |
 | `Notes: Open Daily Note` | `Alt+D` | Open or create today's date-stamped note in the `daily/` directory |
 | `Notes: Show Graph` | — | Open an interactive webview showing all note connections |
 | `Notes: Import Markdown File` | — | Move an existing `.md` file into the shadow repo (removes the source) |
@@ -128,6 +129,7 @@ Full-text search across every branch in the shadow repo without switching branch
 - Type a query and press **Enter** or **Search**
 - Toggle **`.*`** for regex mode (case-insensitive)
 - Results grouped by **branch → file**; the current branch includes uncommitted and untracked files
+- **Global notes** (`~/.notes/_global/`) always appear under a `_global` group — they are never branch-scoped and always included
 - Click a branch or file header to collapse/expand its results
 - Hover and click **✕** on a branch or file header to dismiss it from the current results
 - Clicking any result opens the file at the matched line with the match highlighted — no branch switch required
@@ -218,6 +220,7 @@ All commands run from **your project directory** (not the shadow repo):
 | `notes status` | Show current branch sync state |
 | `notes sync` | Manually mirror the current project branch to the shadow repo |
 | `notes new "My Title"` | Create a new note with YAML frontmatter |
+| `notes new "My Title" --global` | Create a global note in `~/.notes/_global/` — always editable regardless of branch; appears in cross-branch search as `_global` |
 | `notes daily` | Open or create today's daily note |
 | `notes list` | List all notes in the shadow repo |
 | `notes open` | Interactive picker to open a note in your default editor |
