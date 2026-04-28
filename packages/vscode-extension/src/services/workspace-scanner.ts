@@ -2,17 +2,13 @@ import * as vscode from "vscode";
 import * as fs from "fs";
 import { IVault, NoteURI, parseMarkdown, parseCanvas, findNoteFiles, Notes } from "@notes/core";
 
-function shouldScanFullWorkspace() {
-	const config = vscode.workspace.getConfiguration("notes");
-	const panelScope = config.get<string>("panels.scope", "notes");
-	return panelScope === "workspace";
-}
-
 /**
- * Scans the workspace for markdown files and builds the notes Vault model.
+ * Scans the shadow notes repo for markdown files and builds the notes Vault model.
  * Watches for file changes to keep the model up to date.
+ * Workspace files (panels.scope=workspace) are shown in a separate panel and are
+ * not loaded into this vault.
  */
-export function activateWorkspaceScanner(notes: Notes, projectPath: string): vscode.Disposable {
+export function activateWorkspaceScanner(notes: Notes, _projectPath: string): vscode.Disposable {
 	const disposables: vscode.Disposable[] = [];
 
 	const { vault } = notes;
@@ -26,18 +22,6 @@ export function activateWorkspaceScanner(notes: Notes, projectPath: string): vsc
 	const notesWatcher = vscode.workspace.createFileSystemWatcher(notesRepoPattern);
 	configureWatcher(notes, notesWatcher);
 	disposables.push(notesWatcher);
-
-	if (shouldScanFullWorkspace()) {
-		const files = findNoteFiles(projectPath, false);
-		for (const file of files) {
-			loadFile(file, vault, false);
-		}
-
-		const pattern = new vscode.RelativePattern(projectPath, "**/*.{md,canvas}");
-		const watcher = vscode.workspace.createFileSystemWatcher(pattern);
-		configureWatcher(notes, watcher);
-		disposables.push(watcher);
-	}
 
 	notes.vault.refresh();
 
