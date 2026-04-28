@@ -6,6 +6,7 @@
 - **sync** — Mirror the current project branch into the notes repo
 - **status** — Show current sync status (project branch, notes branch, shadow path)
 - **new** `<title>` — Create a new note with YAML frontmatter
+- **new** `<title> --global` — Create a global note not tied to any branch (saved to `~/.notes/_global/`). Always editable regardless of current branch. Appears in cross-branch search as `_global`.
 - **open** `<title>` — Open an existing note by name in `$EDITOR`
 - **import** `<file-path>` — Move an existing `.md` file into the notes repo
 - **daily** — Create/open today's daily note (in `daily/YYYY-MM-DD.md`)
@@ -22,6 +23,7 @@
 |------------|-------------|
 | `notes.openNote` | Quick-pick a note by title and open it |
 | `notes.createNote` | Prompt for a title and create a new note |
+| `notes.createGlobalNote` | Prompt for a title and create a global note (saved to `~/.notes/_global/`, always editable, appears in cross-branch search as `_global`) |
 | `notes.openDailyNote` | Create/open today's daily note (`Alt+D`) |
 | `notes.importMarkdown` | Move an existing `.md` file into the notes repo |
 | `notes.newCanvas` | Create a new `.canvas` file |

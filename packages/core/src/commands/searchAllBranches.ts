@@ -142,5 +142,34 @@ export function searchAllBranches(notes: Notes, query: string, options?: BranchS
 		}
 	}
 
+	// Search global notes (~/.notes/_global/) as a synthetic "_global" branch
+	const globalDir = notes.globalNotesPath;
+	if (fs.existsSync(globalDir)) {
+		const globalFiles = fs.readdirSync(globalDir).filter(f => f.endsWith(".md"));
+		for (const file of globalFiles) {
+			const absFile = path.join(globalDir, file);
+			let content: string;
+			try {
+				content = fs.readFileSync(absFile, "utf-8");
+			} catch {
+				continue;
+			}
+			const lines = content.split("\n");
+			for (let i = 0; i < lines.length; i++) {
+				const m = matcher(lines[i]);
+				if (m) {
+					results.push({
+						branch: "_global",
+						fileName: file,
+						lineNumber: i + 1,
+						content: lines[i],
+						matchStart: m.start,
+						matchEnd: m.end,
+					});
+				}
+			}
+		}
+	}
+
 	return results;
 }

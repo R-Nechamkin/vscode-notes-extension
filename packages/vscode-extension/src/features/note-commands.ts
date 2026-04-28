@@ -6,6 +6,7 @@ import { Notes } from "@notes/core";
 import type { CanvasDocument, CanvasTextNode, CanvasFileNode } from "@notes/core";
 import { openNote } from "./commands/openNote";
 import { createNote } from "./commands/createNote";
+import { createGlobalNote } from "./commands/createGlobalNote";
 import { openDailyNote } from "./commands/openDailyNote";
 import { importMarkdown } from "./commands/importMarkdown";
 import { newCanvas } from "./commands/newCanvas";
@@ -23,6 +24,7 @@ export function activateCommands(context: vscode.ExtensionContext, getNotes: () 
 
 	registerCommand("openNote", openNote);
 	registerCommand("createNote", createNote);
+	registerCommand("createGlobalNote", createGlobalNote);
 	registerCommand("openDailyNote", openDailyNote);
 	registerCommand("importMarkdown", importMarkdown);
 	registerCommand("newCanvas", newCanvas);

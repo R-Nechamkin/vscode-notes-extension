@@ -1,4 +1,6 @@
 import * as cp from "child_process";
+import * as fs from "fs";
+import * as os from "os";
 import * as path from "path";
 import { ShadowRepo } from "./shadow-repo";
 import { CacheVault } from "./model/cache-vault";
@@ -43,6 +45,9 @@ export class Notes {
 		return this.config.shadowPath;
 	}
 
+	public get globalNotesPath() {
+		return this.config.globalNotesPath ?? path.join(os.homedir(), ".notes", "_global");
+	}
 	constructor(private readonly config: NotesConfig) {
 		this.repo = new ShadowRepo(config);
 		this.vault = config.enableCache ? new CacheVault() : new DiskVault(this.root);
@@ -64,6 +69,24 @@ export class Notes {
 
 	createNote(title: string) {
 		return createNote(this.root, title);
+	}
+
+	createGlobalNote(title: string): string {
+		const globalDir = this.globalNotesPath;
+		fs.mkdirSync(globalDir, { recursive: true });
+
+		const slug = title
+			.toLowerCase()
+			.replace(/[^a-z0-9]+/g, "-")
+			.replace(/^-|-$/g, "");
+		const filePath = path.join(globalDir, `${slug}.md`);
+
+		if (!fs.existsSync(filePath)) {
+			const today = new Date().toISOString().slice(0, 10);
+			fs.writeFileSync(filePath, `---\ntitle: ${title}\ndate: ${today}\ntags: \n---\n`, "utf-8");
+		}
+
+		return filePath;
 	}
 
 	getDailyNote(options?: DailyNoteOptions): string {

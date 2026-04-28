@@ -36,6 +36,10 @@
         "title": "Notes: Create Note"
       },
       {
+        "command": "notes.createGlobalNote",
+        "title": "Notes: Create Global Note"
+      },
+      {
         "command": "notes.showGraph",
         "title": "Notes: Show Graph"
       },
