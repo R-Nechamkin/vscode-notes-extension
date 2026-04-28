@@ -9,8 +9,9 @@ class NotesBranchContentProvider implements vscode.TextDocumentContentProvider {
 	constructor(private readonly getNotes: () => Notes) {}
 
 	provideTextDocumentContent(uri: vscode.Uri): string {
-		const branch = decodeURIComponent(uri.authority);
-		const fileName = uri.path.slice(1);
+		const parts = uri.path.split("/");
+		const branch = decodeURIComponent(parts[1]);
+		const fileName = parts.slice(2).join("/");
 		const shadowPath = this.getNotes().root;
 		try {
 			return cp.execFileSync("git", ["show", `${branch}:${fileName}`], {
@@ -18,8 +19,8 @@ class NotesBranchContentProvider implements vscode.TextDocumentContentProvider {
 				encoding: "utf-8",
 				stdio: ["pipe", "pipe", "pipe"],
 			});
-		} catch {
-			return `// Could not load "${fileName}" from branch "${branch}"`;
+		} catch (e) {
+			return `// Could not load "${fileName}" from branch "${branch}"; ${e instanceof Error ? e.message : String(e)}`;
 		}
 	}
 }
@@ -118,8 +119,7 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
 		} else {
 			const uri = vscode.Uri.from({
 				scheme: NOTES_BRANCH_SCHEME,
-				authority: encodeURIComponent(branch),
-				path: "/" + fileName,
+				path: "/" + encodeURIComponent(branch) + "/" + fileName,
 			});
 			openPromise = vscode.window.showTextDocument(uri, { preview: true, viewColumn: vscode.ViewColumn.One });
 		}
