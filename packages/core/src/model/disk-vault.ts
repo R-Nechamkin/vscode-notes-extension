@@ -1,14 +1,14 @@
 import * as fs from "fs";
 import { IVault } from "../interfaces/IVault";
 import { NoteURI } from "./uri";
-import { FolderResource, FileResource } from "./resource";
-import { Connection } from "./resource";
+import { FileResource } from "./resource";
 import { findNoteFiles } from "../find-note-files";
 import { parseMarkdown } from "../parser/markdown-parser";
-import { listByFolder } from "./listByFolder";
 
-export class DiskVault implements IVault {
-	constructor(private readonly notesRoot: string) {}
+export class DiskVault extends IVault {
+	constructor(private readonly notesRoot: string) {
+		super();
+	}
 
 	// --- Mutations (no-ops) ---
 	set(_resource: FileResource, _emitChange?: boolean): void {}
@@ -30,10 +30,6 @@ export class DiskVault implements IVault {
 		});
 	}
 
-	listByFolder() {
-		return listByFolder(this.list());
-	}
-
 	get(uri: NoteURI): FileResource | undefined {
 		if (!fs.existsSync(uri.path)) return undefined;
 		const content = fs.readFileSync(uri.path, "utf-8");
@@ -50,33 +46,5 @@ export class DiskVault implements IVault {
 			}
 		}
 		return undefined;
-	}
-
-	getLinks(uri: NoteURI): Connection[] {
-		const resource = this.get(uri);
-		if (!resource) return [];
-		const connections: Connection[] = [];
-		for (const link of resource.links) {
-			const target = this.find(link.target);
-			if (target) connections.push({ source: uri, target: target.uri });
-		}
-		return connections;
-	}
-
-	getBacklinks(uri: NoteURI): Connection[] {
-		const backlinks: Connection[] = [];
-		for (const resource of this.list()) {
-			for (const link of resource.links) {
-				const target = this.find(link.target);
-				if (target && target.uri.equals(uri)) {
-					backlinks.push({ source: resource.uri, target: uri });
-				}
-			}
-		}
-		return backlinks;
-	}
-
-	getConnections(uri: NoteURI): Connection[] {
-		return [...this.getLinks(uri), ...this.getBacklinks(uri)];
 	}
 }

@@ -6,7 +6,7 @@ import { listByFolder } from "./listByFolder";
 
 type WorkspaceListener = () => void;
 
-export class CacheVault implements IVault {
+export class CacheVault extends IVault {
 	private resources: Map<string, FileResource> = new Map();
 	private listeners: Set<WorkspaceListener> = new Set();
 
@@ -72,40 +72,6 @@ export class CacheVault implements IVault {
 
 	list(): FileResource[] {
 		return Array.from(this.resources.values());
-	}
-
-	listByFolder() {
-		return listByFolder(this.list());
-	}
-
-	getConnections(uri: NoteURI): Connection[] {
-		return [...this.getLinks(uri), ...this.getBacklinks(uri)];
-	}
-
-	getLinks(uri: NoteURI): Connection[] {
-		const resource = this.get(uri);
-		if (!resource) return [];
-
-		return resource.links
-			.map(link => {
-				const target = this.find(link.target);
-				if (!target) return null;
-				return { source: uri, target: target.uri };
-			})
-			.filter((c): c is Connection => c !== null);
-	}
-
-	getBacklinks(uri: NoteURI): Connection[] {
-		const backlinks: Connection[] = [];
-		for (const resource of this.resources.values()) {
-			for (const link of resource.links) {
-				const target = this.find(link.target);
-				if (target && target.uri.equals(uri)) {
-					backlinks.push({ source: resource.uri, target: uri });
-				}
-			}
-		}
-		return backlinks;
 	}
 
 	private notifyListeners(): void {
