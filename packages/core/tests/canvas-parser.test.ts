@@ -10,7 +10,7 @@ describe("parseCanvas", () => {
 			nodes: [{ id: "1", type: "text", text: "See [[target]]", x: 0, y: 0, width: 100, height: 50 }],
 		};
 		const resource = parseCanvas(uri, canvas);
-		const targets = resource.links.map(l => l.target);
+		const targets = resource.links.map(l => l.target.title);
 		expect(targets).toContain("target");
 	});
 
@@ -22,7 +22,7 @@ describe("parseCanvas", () => {
 		expect(resource.links).toHaveLength(1);
 		expect(resource.links[0].type).toBe("wikilink");
 		expect(resource.links[0].isEmbed).toBe(true);
-		expect(resource.links[0].target).toBe("note");
+		expect(resource.links[0].target.title).toBe("note");
 	});
 
 	it("returns resource with no links for empty nodes array", () => {
