@@ -8,14 +8,14 @@
   ],
   "scripts": {
     "dev": "./dev.sh",
-    "build": "yarn workspace @notes/cli build && yarn workspace notes-vscode build",
-    "clean": "yarn workspace @notes/cli clean && yarn workspace notes-vscode clean",
+    "build": "yarn workspace @notes/core build && yarn workspace @notes/cli build && yarn workspace notes-vscode build",
+    "clean": "yarn workspace @notes/core clean && yarn workspace @notes/cli clean && yarn workspace notes-vscode clean",
     "watch": "yarn workspace notes-vscode watch",
     "test": "jest",
     "test:all": "yarn test && yarn workspace notes-vscode test",
     "test:coverage": "jest --coverage",
-    "lint": "yarn workspace @notes/cli lint && yarn workspace notes-vscode lint",
-    "package-extension": "yarn workspace notes-vscode package-extension",
+    "lint": "yarn workspace @notes/core lint && yarn workspace @notes/cli lint && yarn workspace notes-vscode lint",
+    "package-extension": "yarn build && yarn workspace notes-vscode package-extension",
     "install-extension": "yarn workspace notes-vscode install-extension",
     "deploy-extension": "yarn package-extension && yarn install-extension"
   },
