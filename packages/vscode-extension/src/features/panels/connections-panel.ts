@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { IWorkspace, NoteURI } from "@notes/core";
+import { IVault, Notes, NoteURI } from "@notes/core";
 
 /**
  * Tree data provider for the Connections panel.
@@ -10,7 +10,7 @@ export class ConnectionsProvider implements vscode.TreeDataProvider<ConnectionIt
 	readonly onDidChangeTreeData = this._onDidChangeTreeData.event;
 	private disposables: vscode.Disposable[] = [];
 
-	constructor(private workspace: IWorkspace) {
+	constructor(private notes: Notes) {
 		this.disposables.push(
 			vscode.window.onDidChangeActiveTextEditor(() => {
 				this.refresh();
@@ -22,6 +22,10 @@ export class ConnectionsProvider implements vscode.TreeDataProvider<ConnectionIt
 				this.refresh();
 			}),
 		});
+	}
+
+	private get workspace() {
+		return this.notes.vault;
 	}
 
 	refresh(): void {
@@ -70,7 +74,7 @@ export class ConnectionsProvider implements vscode.TreeDataProvider<ConnectionIt
 				const source = this.workspace.get(bl.source);
 				if (source) {
 					items.push(
-						new ConnectionItem(source.title, vscode.TreeItemCollapsibleState.None, "backlink", bl.source)
+						new ConnectionItem(source.title, vscode.TreeItemCollapsibleState.None, "backlink", source.uri)
 					);
 				}
 			}
@@ -82,7 +86,7 @@ export class ConnectionsProvider implements vscode.TreeDataProvider<ConnectionIt
 				const target = this.workspace.get(link.target);
 				if (target) {
 					items.push(
-						new ConnectionItem(target.title, vscode.TreeItemCollapsibleState.None, "link", link.target)
+						new ConnectionItem(target.title, vscode.TreeItemCollapsibleState.None, "link", target.uri)
 					);
 				}
 			}

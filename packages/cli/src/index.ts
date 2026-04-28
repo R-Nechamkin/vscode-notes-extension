@@ -11,6 +11,7 @@ import { searchCommand } from "./commands/search";
 import { listCommand } from "./commands/list";
 import { commitCommand } from "./commands/commit";
 import { renameCommand } from "./commands/rename";
+import { showCommand } from "./commands/show";
 import { makeNotes } from "./services/notes-factory";
 
 const args = process.argv.slice(2);
@@ -29,6 +30,7 @@ const commands: Record<string, (args: string[]) => void | Promise<void>> = {
 	list: listCommand,
 	commit: commitCommand,
 	rename: renameCommand,
+	show: showCommand,
 };
 
 if (!command || command === "--help" || command === "-h") {
@@ -74,6 +76,7 @@ Commands:
   search <query> [--tag <tag>] Full-text search across notes
   list [--tag <tag>]           List notes, optionally filtered by tag
        [--branch <branch>]     List notes on a specific branch
+  show <note>                  Show parsed details of a note (tags, links, backlinks, sections)
   commit [message]             Commit current note changes
   <git-command> [args...]      Pass through any git command to the notes repo
 

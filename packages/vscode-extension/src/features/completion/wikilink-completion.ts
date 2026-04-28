@@ -1,12 +1,12 @@
 import * as vscode from "vscode";
-import { IWorkspace } from "@notes/core";
+import { IVault } from "@notes/core";
 
 /**
  * Provides wikilink completions when the user types [[ inside a markdown file.
  * Completes to [[NoteTitle]] for every indexed note.
  */
 export class WikilinkCompletionProvider implements vscode.CompletionItemProvider {
-	constructor(private workspace: IWorkspace) {}
+	constructor(private workspace: IVault) {}
 
 	provideCompletionItems(
 		document: vscode.TextDocument,

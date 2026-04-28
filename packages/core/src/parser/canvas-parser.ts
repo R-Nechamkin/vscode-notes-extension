@@ -1,5 +1,5 @@
 import { NoteURI } from "../model/uri";
-import { Resource, ResourceLink } from "../model/resource";
+import { FileResource, ResourceLink } from "../model/resource";
 import type { CanvasDocument } from "../model/canvas-types";
 
 const WIKILINK_RE = /(!?)\[\[([^\]]+)\]\]/g;
@@ -9,19 +9,19 @@ const MARKDOWN_LINK_RE = /\[([^\]]*)\]\(([^)]+)\)/g;
  * Parse a .canvas JSON document into a Resource so the vault graph
  * includes links embedded in canvas text nodes.
  */
-export function parseCanvas(uri: NoteURI, canvas: CanvasDocument): Resource {
+export function parseCanvas(uri: NoteURI, canvas: CanvasDocument): FileResource {
 	const links: ResourceLink[] = [];
 
 	for (const node of canvas.nodes ?? []) {
 		if (node.type === "text" && node.text) {
-			extractLinks(node.text, links);
+			extractLinksFromText(node.text, links, uri);
 		} else if (node.type === "file" && node.file) {
 			// Treat embedded file nodes as wikilink-style links
-			const target = node.file.replace(/\.md$/, "");
+			const targetTitle = node.file.replace(/\.md$/, "");
 			links.push({
 				type: "wikilink",
 				rawText: `![[${node.file}]]`,
-				target,
+				target: { title: targetTitle },
 				isEmbed: true,
 			});
 		}
@@ -31,6 +31,7 @@ export function parseCanvas(uri: NoteURI, canvas: CanvasDocument): Resource {
 	const title = basename.replace(/\.canvas$/, "");
 
 	return {
+		type: "file",
 		uri,
 		title,
 		links,
@@ -40,7 +41,7 @@ export function parseCanvas(uri: NoteURI, canvas: CanvasDocument): Resource {
 	};
 }
 
-function extractLinks(text: string, out: ResourceLink[]): void {
+function extractLinksFromText(text: string, out: ResourceLink[], uri: NoteURI): void {
 	let match: RegExpExecArray | null;
 
 	WIKILINK_RE.lastIndex = 0;
@@ -48,10 +49,16 @@ function extractLinks(text: string, out: ResourceLink[]): void {
 		const isEmbed = match[1] === "!";
 		const inner = match[2];
 		const pipeIdx = inner.indexOf("|");
-		const target = pipeIdx >= 0 ? inner.slice(0, pipeIdx).trim() : inner.trim();
+		const targetTitle = pipeIdx >= 0 ? inner.slice(0, pipeIdx).trim() : inner.trim();
 		const alias = pipeIdx >= 0 ? inner.slice(pipeIdx + 1).trim() : undefined;
 
-		out.push({ type: "wikilink", rawText: match[0], target, isEmbed, alias });
+		out.push({
+			type: "wikilink",
+			rawText: match[0],
+			target: { title: targetTitle },
+			isEmbed,
+			alias,
+		});
 	}
 
 	MARKDOWN_LINK_RE.lastIndex = 0;
@@ -61,7 +68,7 @@ function extractLinks(text: string, out: ResourceLink[]): void {
 		out.push({
 			type: "markdown-link",
 			rawText: match[0],
-			target: href,
+			target: { uri: uri.resolve(href), title: match[1] || undefined },
 			isEmbed: false,
 		});
 	}

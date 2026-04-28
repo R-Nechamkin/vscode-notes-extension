@@ -28,11 +28,11 @@ Some body content.
 		const content = `Some text with [[target-note]] and [[other|alias]].`;
 		const resource = parseMarkdown(uri, content);
 
-		const targets = resource.links.map(l => l.target);
+		const targets = resource.links.map(l => l.target.title);
 		expect(targets).toContain("target-note");
 		expect(targets).toContain("other");
 
-		const aliasLink = resource.links.find(l => l.target === "other");
+		const aliasLink = resource.links.find(l => l.target.title === "other");
 		expect(aliasLink?.alias).toBe("alias");
 	});
 

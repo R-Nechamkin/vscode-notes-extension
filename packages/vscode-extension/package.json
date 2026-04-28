@@ -17,7 +17,6 @@
     "onView:notes.connections",
     "onView:notes.tags",
     "onView:notes.notesList",
-    "onView:notes.orphans",
     "onView:notes.crossBranchSearch",
     "onCustomEditor:notes.canvasEditor"
   ],
@@ -129,10 +128,6 @@
         {
           "id": "notes.notesList",
           "name": "Notes"
-        },
-        {
-          "id": "notes.orphans",
-          "name": "Orphans & Placeholders"
         },
         {
           "id": "notes.crossBranchSearch",

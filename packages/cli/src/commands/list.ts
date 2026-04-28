@@ -1,20 +1,46 @@
+import { Command } from "commander";
 import { makeNotes } from "../services/notes-factory";
+import { TResource } from "@notes/core/out/model/resource";
 
 export function listCommand(args: string[]): void {
-	// Parse --tag and --branch flags
-	let tagFilter: string | undefined;
-	let branchFilter: string | undefined;
+	const program = new Command()
+		.option("--tag <tag>", "Filter by tag")
+		.option("--branch <branch>", "Filter by branch")
+		.option("--all-extensions", "Include all files", false)
+		.option("--tree", "display in tree structure", false)
+		.parse(args, { from: "user" });
 
-	for (let i = 0; i < args.length; i++) {
-		if (args[i] === "--tag" && args[i + 1]) {
-			tagFilter = args[++i].toLowerCase();
-		} else if (args[i] === "--branch" && args[i + 1]) {
-			branchFilter = args[++i];
-		}
-	}
+	const options = program.opts();
+
+	const tagFilter = options.tag?.toLowerCase();
+	const branchFilter = options.branch;
+	const allExtensions = !!options.allExtensions;
+	const treeView = !!options.tree;
 
 	const notes = makeNotes();
-	const result = notes.listNotes({ tagFilter, branch: branchFilter });
+
+	if (treeView) {
+		const result = notes.vault.listByFolder();
+
+		if (result.length === 0) {
+			console.log("No notes indexed yet.");
+			return;
+		}
+		// Display the tree structure
+		function displayTree(items: TResource[], indent: string = ""): void {
+			for (const item of items) {
+				console.log(`${indent}- ${item.title}`);
+				if (item.type === "folder" && item.children) {
+					displayTree(item.children, indent + "  ");
+				}
+			}
+		}
+
+		displayTree(result);
+		return;
+	}
+
+	const result = notes.listNotes({ tagFilter, branch: branchFilter, allExtensions });
 
 	if (result.status === "error") {
 		console.error(result.message);

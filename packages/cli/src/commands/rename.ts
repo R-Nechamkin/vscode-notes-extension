@@ -25,7 +25,7 @@ export function renameCommand(args: string[]): void {
 
 	const notes = makeNotes();
 
-	// Update wikilinks before renaming so title lookup still works
+	// Update links before renaming so title lookup still works
 	const results = notes.renameLinks(oldPath, newKey);
 	for (const { filePath, newContent } of results) {
 		fs.writeFileSync(filePath, newContent);
@@ -35,6 +35,6 @@ export function renameCommand(args: string[]): void {
 
 	console.log(`Renamed: ${oldKey} → ${newKey}`);
 	if (results.length > 0) {
-		console.log(`Updated wikilinks in ${results.length} note(s).`);
+		console.log(`Updated links in ${results.length} note(s).`);
 	}
 }

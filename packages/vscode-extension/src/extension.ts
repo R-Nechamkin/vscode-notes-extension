@@ -9,7 +9,6 @@ import { activateCommands } from "./features/note-commands";
 import { ConnectionsProvider } from "./features/panels/connections-panel";
 import { NotesListProvider } from "./features/panels/notes-list-panel";
 import { TagsProvider } from "./features/panels/tags-panel";
-import { OrphansProvider } from "./features/panels/orphans-panel";
 import { CrossBranchSearchPanel } from "./features/panels/cross-branch-search-panel";
 import { CanvasEditorProvider } from "./features/canvas/canvas-provider";
 import { activateGraphPanel } from "./features/graph/graph-panel";
@@ -29,27 +28,25 @@ export function activate(context: vscode.ExtensionContext) {
 	const notes = new Notes({
 		projectPath: ctx.projectPath,
 		shadowPath: ctx.shadowPath,
+		enableCache: true,
 		defaultBranch: config.get<string>("shadowRepo.defaultBranch", "main"),
 		syncMode: "branch-mirror",
 	});
 
 	const vault = notes.vault;
-	const connectionsProvider = new ConnectionsProvider(vault);
+	const connectionsProvider = new ConnectionsProvider(notes);
 	const tagsProvider = new TagsProvider(vault);
 	const notesListProvider = new NotesListProvider(vault);
-	const orphansProvider = new OrphansProvider(vault);
 	const crossBranchSearchPanel = new CrossBranchSearchPanel(() => notes);
 
 	context.subscriptions.push(
 		connectionsProvider,
 		tagsProvider,
 		notesListProvider,
-		orphansProvider,
 		crossBranchSearchPanel,
 		vscode.window.registerTreeDataProvider("notes.connections", connectionsProvider),
 		vscode.window.registerTreeDataProvider("notes.tags", tagsProvider),
 		vscode.window.registerTreeDataProvider("notes.notesList", notesListProvider),
-		vscode.window.registerTreeDataProvider("notes.orphans", orphansProvider),
 		vscode.window.registerWebviewViewProvider(CrossBranchSearchPanel.viewId, crossBranchSearchPanel)
 	);
 
@@ -66,7 +63,7 @@ export function activate(context: vscode.ExtensionContext) {
 	const restartScanner = () => {
 		scannerDisposable?.dispose();
 		vault.clear(false);
-		scannerDisposable = activateWorkspaceScanner(vault, getScannerRoots(ctx!.projectPath, ctx!.shadowPath));
+		scannerDisposable = activateWorkspaceScanner(notes, ctx.projectPath);
 	};
 
 	const initializeNotesWorkspace = () => {
@@ -74,8 +71,8 @@ export function activate(context: vscode.ExtensionContext) {
 			notes.init();
 
 			ensureShadowWorkspaceFolder(ctx!.projectPath, ctx!.shadowPath);
-			restartScanner();
 			notes.sync();
+			restartScanner();
 		} catch (error) {
 			vscode.window.showErrorMessage(
 				`Notes: ${getErrorMessage(error, "failed to initialize the notes workspace")}`
@@ -113,8 +110,7 @@ export function activate(context: vscode.ExtensionContext) {
 
 	context.subscriptions.push(
 		vscode.workspace.onDidSaveTextDocument(doc => {
-			if (!doc.uri.fsPath.startsWith(ctx!.shadowPath)) return;
-			if (!doc.uri.fsPath.endsWith(".md")) return;
+			if (!notes.isNotesFile(doc.uri.fsPath)) return;
 
 			const currentConfig = vscode.workspace.getConfiguration("notes");
 			if (!currentConfig.get<boolean>("shadowRepo.autoCommitOnSave", false)) return;
@@ -197,18 +193,6 @@ function ensureShadowWorkspaceFolder(projectPath: string, shadowPath: string): v
 		uri: vscode.Uri.file(shadowPath),
 		name: `${path.basename(projectPath)} Notes`,
 	});
-}
-
-function getScannerRoots(projectPath: string, shadowPath: string): string[] {
-	const config = vscode.workspace.getConfiguration("notes");
-	const panelScope = config.get<string>("panels.scope", "notes");
-
-	if (panelScope === "workspace") {
-		const workspaceRoots = (vscode.workspace.workspaceFolders ?? []).map(folder => folder.uri.fsPath);
-		return Array.from(new Set([...workspaceRoots, projectPath, shadowPath]));
-	}
-
-	return [shadowPath];
 }
 
 function getErrorMessage(error: unknown, fallback: string): string {

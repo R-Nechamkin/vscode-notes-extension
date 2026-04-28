@@ -62,7 +62,7 @@ Shows backlinks and forward links for the currently active editor. Auto-refreshe
 - **Backlinks** section — notes that link to the current note; click any item to open that note
 - **Forward Links** section — notes that the current note links to; click any item to open that note
 
-- note: the links must be written as `[[wikilinks]]` in the markdown for them to be recognized and show up in this panel; standard markdown links (`[text](target.md)`) will not be parsed as links for this feature
+- note: Links support both `[[wikilink]]` and `[markdown link](path/to/file.md)` formats, and are resolved based on the note's directory and configured link format
 
 #### Tags (`notes.tags`)
 
@@ -77,13 +77,6 @@ Alphabetical list of all indexed notes.
 
 - Click any note to open it
 - **Right-click → Delete Note** — permanently deletes the file (confirms before deleting)
-
-#### Orphans & Placeholders (`notes.orphans`)
-
-Two sub-sections for graph hygiene:
-
-- **Orphans** — notes that have no backlinks at all; click any item to open the note
-- **Placeholders** — wikilinks that reference a note that doesn't exist yet (shown as `[[target]]` with a `?` icon and tooltip)
 
 #### Search All Branches (`notes.crossBranchSearch`)
 

@@ -1,22 +1,23 @@
 import { NoteURI } from "./uri";
-import { Resource } from "./resource";
+import { FolderResource, FileResource } from "./resource";
 import { Connection } from "./resource";
 import { IVault } from "../interfaces/IVault";
+import { listByFolder } from "./listByFolder";
 
 type WorkspaceListener = () => void;
 
-export class CacheVault implements IVault {
-	private resources: Map<string, Resource> = new Map();
+export class CacheVault extends IVault {
+	private resources: Map<string, FileResource> = new Map();
 	private listeners: Set<WorkspaceListener> = new Set();
 
-	set(resource: Resource, emitChange = true): void {
+	set(resource: FileResource, emitChange = true): void {
 		this.resources.set(resource.uri.path, resource);
 		if (emitChange) {
 			this.notifyListeners();
 		}
 	}
 
-	get(uri: NoteURI): Resource | undefined {
+	get(uri: NoteURI): FileResource | undefined {
 		return this.resources.get(uri.path);
 	}
 
@@ -46,77 +47,31 @@ export class CacheVault implements IVault {
 		};
 	}
 
-	find(target: string): Resource | undefined {
-		// Exact path match
-		const exact = this.resources.get(target);
-		if (exact) return exact;
-
-		// Search by title
-		for (const resource of this.resources.values()) {
-			if (resource.title === target) return resource;
+	find(target: { uri?: NoteURI; title?: string }): FileResource | undefined {
+		if (target.uri) {
+			const exact = this.resources.get(target.uri.path);
+			if (exact) return exact;
 		}
 
-		// Search by basename (without extension)
-		for (const resource of this.resources.values()) {
-			const base = resource.uri.getBasename().replace(/\.[^.]+$/, "");
-			if (base === target) return resource;
+		if (target.title) {
+			const title = target.title;
+			// Search by title
+			for (const resource of this.resources.values()) {
+				if (resource.title === title) return resource;
+			}
+
+			// Search by basename (without extension)
+			for (const resource of this.resources.values()) {
+				const base = resource.uri.getBasename().replace(/\.[^.]+$/, "");
+				if (base === title) return resource;
+			}
 		}
 
 		return undefined;
 	}
 
-	list(): Resource[] {
+	list(): FileResource[] {
 		return Array.from(this.resources.values());
-	}
-
-	getConnections(uri: NoteURI): Connection[] {
-		return [...this.getLinks(uri), ...this.getBacklinks(uri)];
-	}
-
-	getLinks(uri: NoteURI): Connection[] {
-		const resource = this.get(uri);
-		if (!resource) return [];
-
-		return resource.links
-			.map(link => {
-				const target = this.find(link.target);
-				if (!target) return null;
-				return { source: uri, target: target.uri };
-			})
-			.filter((c): c is Connection => c !== null);
-	}
-
-	getBacklinks(uri: NoteURI): Connection[] {
-		const backlinks: Connection[] = [];
-		for (const resource of this.resources.values()) {
-			for (const link of resource.links) {
-				const target = this.find(link.target);
-				if (target && target.uri.equals(uri)) {
-					backlinks.push({ source: resource.uri, target: uri });
-				}
-			}
-		}
-		return backlinks;
-	}
-
-	getOrphans(): Resource[] {
-		return this.list().filter(resource => this.getBacklinks(resource.uri).length === 0);
-	}
-
-	getPlaceholders(): string[] {
-		const seen = new Set<string>();
-		const placeholders: string[] = [];
-		for (const resource of this.resources.values()) {
-			for (const link of resource.links) {
-				if (link.type !== "wikilink") continue;
-				if (seen.has(link.target)) continue;
-				seen.add(link.target);
-				if (!this.find(link.target)) {
-					placeholders.push(link.target);
-				}
-			}
-		}
-		return placeholders;
 	}
 
 	private notifyListeners(): void {

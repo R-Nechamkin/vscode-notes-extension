@@ -11,7 +11,7 @@ import { deleteNote } from "./note-utils/deleteNote";
 import { getBestMatch } from "./note-utils/fuzzy-match";
 import { listNotes } from "./note-utils/noteSummary";
 import { renameLinks } from "./note-utils/renameLinks";
-import { findMarkdownFiles } from "./find-markdown-files";
+import { findNoteFiles } from "./find-note-files";
 import { searchThroughFiles } from "./commands/searchThroughFiles";
 import { searchAllBranches } from "./commands/searchAllBranches";
 import { importMarkdown } from "./commands/import-file";
@@ -46,6 +46,18 @@ export class Notes {
 	constructor(private readonly config: NotesConfig) {
 		this.repo = new ShadowRepo(config);
 		this.vault = config.enableCache ? new CacheVault() : new DiskVault(this.root);
+	}
+
+	isNotesFile(filePath: string): boolean {
+		const rel = path.relative(this.root, filePath);
+		if (!rel.startsWith("..") && !path.isAbsolute(rel)) {
+			return true;
+		}
+
+		const ext = path.extname(filePath).toLowerCase();
+		const isValidExt = ext === ".md" || ext === ".canvas";
+
+		return isValidExt;
 	}
 
 	// --- Note file operations ---
@@ -95,7 +107,7 @@ export class Notes {
 	}
 
 	search(query: string, options?: SearchOptions): SearchMatch[] {
-		const files = findMarkdownFiles(this.root);
+		const files = findNoteFiles(this.root);
 		return searchThroughFiles(files, this.root, query, options?.tagFilter);
 	}
 

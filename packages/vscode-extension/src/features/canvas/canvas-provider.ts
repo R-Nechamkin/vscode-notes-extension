@@ -1,12 +1,12 @@
 import * as path from "path";
 import * as vscode from "vscode";
-import { NoteURI, IWorkspace, parseCanvas } from "@notes/core";
+import { NoteURI, IVault, parseCanvas } from "@notes/core";
 import { buildCanvasWebviewHtml } from "./canvas-webview";
 
 export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 	static readonly viewType = "notes.canvasEditor";
 
-	static register(context: vscode.ExtensionContext, workspace: IWorkspace): vscode.Disposable {
+	static register(context: vscode.ExtensionContext, workspace: IVault): vscode.Disposable {
 		const provider = new CanvasEditorProvider(context, workspace);
 		return vscode.window.registerCustomEditorProvider(CanvasEditorProvider.viewType, provider, {
 			webviewOptions: { retainContextWhenHidden: true },
@@ -16,7 +16,7 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 
 	constructor(
 		private readonly context: vscode.ExtensionContext,
-		private readonly workspace: IWorkspace
+		private readonly workspace: IVault
 	) {}
 
 	async resolveCustomTextEditor(

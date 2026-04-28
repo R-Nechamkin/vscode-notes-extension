@@ -1,12 +1,12 @@
 import * as fs from "fs";
 import * as path from "path";
-import { findMarkdownFiles } from "../find-markdown-files";
+import { findNoteFiles } from "../find-note-files";
 import { parseMarkdown } from "../parser/markdown-parser";
 import { NoteURI } from "../model/uri";
 import { ListNotesOptions, NoteSummary } from "../notes-types";
 
 export function listNotes(shadowPath: string, options?: ListNotesOptions): NoteSummary[] {
-	const files = findMarkdownFiles(shadowPath);
+	const files = findNoteFiles(shadowPath, options?.allExtensions);
 	const summaries: NoteSummary[] = [];
 
 	for (const filePath of files) {

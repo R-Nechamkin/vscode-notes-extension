@@ -1,6 +1,6 @@
 import * as fs from "fs";
 import * as path from "path";
-import { findMarkdownFiles } from "../find-markdown-files";
+import { findNoteFiles } from "../find-note-files";
 
 export function scoreMatch(filePath: string, query: string): number {
 	const normalizedPath = filePath.toLowerCase();
@@ -22,7 +22,7 @@ export function scoreMatch(filePath: string, query: string): number {
 }
 
 export function getBestMatch(shadowPath: string, query: string): string | undefined {
-	const files = findMarkdownFiles(shadowPath);
+	const files = findNoteFiles(shadowPath);
 	if (files.length === 0) return undefined;
 
 	let bestScore = 0;

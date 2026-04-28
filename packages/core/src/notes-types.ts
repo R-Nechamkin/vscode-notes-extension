@@ -12,6 +12,7 @@ export interface DailyNoteOptions {
 export interface ListNotesOptions {
 	tagFilter?: string;
 	branch?: string;
+	allExtensions?: boolean;
 }
 
 export interface NoteSummary {

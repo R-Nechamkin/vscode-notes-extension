@@ -4,7 +4,7 @@ import { Notes } from "@notes/core";
 
 /**
  * When a .md file inside the notes shadow repo is renamed via VS Code,
- * update all [[wikilinks]] in other notes that reference the old title or basename.
+ * update all [[links]] in other notes that reference the old title or basename.
  */
 export function activateLinkRenameSync(
 	context: vscode.ExtensionContext,
@@ -34,7 +34,7 @@ export function activateLinkRenameSync(
 				if (results.length === 0) continue;
 
 				const answer = await vscode.window.showInformationMessage(
-					`"${oldBase}" was renamed to "${newKey}". Update ${results.length} note(s) with wikilinks pointing to the old name?`,
+					`"${oldBase}" was renamed to "${newKey}". Update ${results.length} note(s) with links pointing to the old name?`,
 					"Update Links",
 					"Skip"
 				);
@@ -45,7 +45,7 @@ export function activateLinkRenameSync(
 					fs.writeFileSync(filePath, newContent);
 				}
 
-				vscode.window.showInformationMessage(`Updated wikilinks in ${results.length} note(s).`);
+				vscode.window.showInformationMessage(`Updated links in ${results.length} note(s).`);
 			}
 		})
 	);

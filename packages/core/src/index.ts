@@ -1,8 +1,8 @@
-export { findMarkdownFiles } from "./find-markdown-files";
+export { findNoteFiles } from "./find-note-files";
 
 // Model types (US1)
 export { NoteURI } from "./model/uri";
-export { Resource, ResourceLink, Tag, Section, Connection } from "./model/resource";
+export { FileResource, FolderResource, TResource, ResourceLink, Tag, Section, Connection } from "./model/resource";
 export { CacheVault } from "./model/cache-vault";
 export { IVault } from "./interfaces/IVault";
 
@@ -10,7 +10,7 @@ export { IVault } from "./interfaces/IVault";
 export * from "./model/canvas-types";
 
 // Parsers (US1)
-export { parseMarkdown } from "./parser/markdown-parser";
+export { parseMarkdown, parseWiklink } from "./parser/markdown-parser";
 export { parseCanvas } from "./parser/canvas-parser";
 
 // Supporting types (for US2+)

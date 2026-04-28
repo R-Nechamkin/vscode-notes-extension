@@ -112,7 +112,7 @@ tags: backend, api
 See also [[database-schema]] and [[rate-limiting]].
 ```
 
-Wikilinks (`[[…]]`) automatically create backlinks tracked in the graph.
+Wikilinks (`[[…]]`) and Markdown links (`[text](path/to/file.md)`) automatically create backlinks tracked in the graph.
 
 ---
 

@@ -13,11 +13,11 @@ export function renameLinks(workspace: IVault, oldPath: string, newKey: string):
 	const targets = new Set<string>([oldKey]);
 	if (oldTitle && oldTitle !== oldKey) targets.add(oldTitle);
 
-	// Find all notes with a wikilink pointing to any of the target keys
+	// Find all notes with a link pointing to any of the target keys
 	const affectedResources = workspace
 		.list()
 		.filter(
-			r => r.uri.path !== oldPath && r.links.some(link => link.type === "wikilink" && targets.has(link.target))
+			r => r.uri.path !== oldPath && r.links.some(link => link.target.title && targets.has(link.target.title))
 		);
 
 	const results: RenameResult[] = [];
