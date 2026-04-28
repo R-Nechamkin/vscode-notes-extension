@@ -22,6 +22,7 @@
 - the ability to link to specific code blocks or lines in the project files from notes
 
 **Extension should index all .md files**
+- ✅ Done — use `notes.panels.scope = "workspace"` to index all Markdown across every workspace folder
 
 ## Extension
 **Commands**

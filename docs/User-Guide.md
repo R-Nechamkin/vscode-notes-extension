@@ -106,7 +106,7 @@ Open the Command Palette (`Ctrl+Shift+P`) and search `Notes`:
 
 ## Activity Bar Panels
 
-Click the notebook icon in the activity bar. Four panels:
+Click the notebook icon in the activity bar. Five panels:
 
 ### Connections
 
@@ -124,6 +124,17 @@ Browsable list of all notes in the shadow repo. Right-click → **Delete Note** 
 
 - **Orphans** — Notes that exist but are never linked to by any other note.
 - **Placeholders** — `[[wikilinks]]` that reference a note that doesn't exist yet. Useful for finding broken links or notes you meant to write.
+
+### Search All Branches
+
+Full-text search across every branch in the shadow repo without switching branches.
+
+- Type a query and press **Enter** or **Search**
+- Toggle **`.*`** for regex mode (case-insensitive)
+- Results grouped by **branch → file**; the current branch includes uncommitted and untracked files
+- Click a branch or file header to collapse/expand its results
+- Hover and click **✕** on a branch or file header to dismiss it from the current results
+- Clicking any result opens the file at the matched line with the match highlighted — no branch switch required
 
 ---
 
@@ -216,7 +227,10 @@ All commands run from **your project directory** (not the shadow repo):
 | `notes open` | Interactive picker to open a note in your default editor |
 | `notes search <query>` | Full-text search across all notes |
 | `notes search <query> --tag <tag>` | Full-text search filtered by tag |
-| `notes commit` | Commit shadow repo changes |
+| `notes search <query> --all-branches` | Search every branch without switching |
+| `notes search <query> --regex` | Treat query as a regular expression |
+| `notes rename <old-key> <new-key>` | Rename a note and update all wikilinks |
+| `notes commit [message]` | Commit shadow repo changes |
 | `notes import <file>` | Import an existing Markdown file into the shadow repo |
 
 ---
