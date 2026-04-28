@@ -124,21 +124,27 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
 			openPromise = vscode.window.showTextDocument(uri, { preview: true, viewColumn: vscode.ViewColumn.One });
 		}
 
-		openPromise.then(editor => {
-			const line = Math.max(0, lineNumber - 1);
-			const lineLength = editor.document.lineAt(line).text.length;
-			const startChar = matchStart ?? 0;
-			const endChar = matchEnd ?? lineLength;
-			const range = new vscode.Range(line, startChar, line, endChar);
+		Promise.resolve(openPromise)
+			.then(editor => {
+				const line = Math.max(0, lineNumber - 1);
+				const lineLength = editor.document.lineAt(line).text.length;
+				const startChar = matchStart ?? 0;
+				const endChar = matchEnd ?? lineLength;
+				const range = new vscode.Range(line, startChar, line, endChar);
 
-			if (this.lastDecoratedEditor && this.lastDecoratedEditor !== editor) {
-				this.lastDecoratedEditor.setDecorations(this.matchDecorationType, []);
-			}
-			editor.setDecorations(this.matchDecorationType, [range]);
-			editor.revealRange(range, vscode.TextEditorRevealType.InCenter);
-			editor.selection = new vscode.Selection(line, startChar, line, startChar);
-			this.lastDecoratedEditor = editor;
-		});
+				if (this.lastDecoratedEditor && this.lastDecoratedEditor !== editor) {
+					this.lastDecoratedEditor.setDecorations(this.matchDecorationType, []);
+				}
+				editor.setDecorations(this.matchDecorationType, [range]);
+				editor.revealRange(range, vscode.TextEditorRevealType.InCenter);
+				editor.selection = new vscode.Selection(line, startChar, line, startChar);
+				this.lastDecoratedEditor = editor;
+			})
+			.catch((err: unknown) => {
+				vscode.window.showErrorMessage(
+					`Notes: could not open "${fileName}" — ${err instanceof Error ? err.message : String(err)}`
+				);
+			});
 	}
 
 	private getHtml(): string {
@@ -208,13 +214,86 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
   .branch-label {
     font-weight: bold;
     color: var(--vscode-gitDecoration-addedResourceForeground, #73c991);
-    margin-bottom: 4px;
+    margin-bottom: 2px;
     display: flex;
     align-items: center;
     gap: 4px;
+    cursor: pointer;
+    user-select: none;
+    padding: 2px 2px 2px 0;
+    border-radius: 2px;
+  }
+  .branch-label:hover {
+    background: var(--vscode-list-hoverBackground);
+  }
+  .toggle-arrow {
+    display: inline-block;
+    width: 14px;
+    text-align: center;
+    font-size: 0.7em;
+    flex-shrink: 0;
+    opacity: 0.8;
+  }
+  .branch-name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+  .match-count {
+    color: var(--vscode-descriptionForeground);
+    font-size: 0.85em;
+    font-weight: normal;
+    flex-shrink: 0;
+  }
+  .dismiss-btn {
+    margin-left: 2px;
+    background: none;
+    border: none;
+    color: var(--vscode-icon-foreground, var(--vscode-foreground));
+    opacity: 0;
+    padding: 0 3px;
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .branch-label:hover .dismiss-btn,
+  .file-label:hover .dismiss-btn {
+    opacity: 0.6;
+  }
+  .dismiss-btn:hover {
+    opacity: 1 !important;
+    background: var(--vscode-toolbar-hoverBackground);
+  }
+  .file-group {
+    margin-bottom: 4px;
+  }
+  .file-label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    user-select: none;
+    padding: 2px 2px 2px 12px;
+    border-radius: 2px;
+    color: var(--vscode-symbolIcon-fileForeground, var(--vscode-foreground));
+  }
+  .file-label:hover {
+    background: var(--vscode-list-hoverBackground);
+  }
+  .file-name {
+    font-weight: 500;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
   }
   .match {
-    padding: 3px 4px 3px 12px;
+    padding: 3px 4px 3px 24px;
     cursor: pointer;
     border-radius: 2px;
     line-height: 1.4;
@@ -222,14 +301,10 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
   .match:hover {
     background: var(--vscode-list-hoverBackground);
   }
-  .match-file {
-    color: var(--vscode-symbolIcon-fileForeground, var(--vscode-foreground));
-    font-weight: 500;
-  }
   .match-line {
     color: var(--vscode-descriptionForeground);
     font-size: 0.85em;
-    margin-left: 4px;
+    margin-right: 4px;
   }
   .match-content {
     color: var(--vscode-foreground);
@@ -266,6 +341,15 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
   const statusEl = document.getElementById('status');
   const resultsEl = document.getElementById('results');
   let useRegex = false;
+  let lastResults = [];
+
+  // Collapse / dismiss state — cleared on each new search
+  const collapsedBranches = new Set();
+  const dismissedBranches = new Set();
+  const collapsedFiles = new Set();  // key: "branch\x00file"
+  const dismissedFiles = new Set();  // key: "branch\x00file"
+
+  function fileKey(branch, file) { return branch + '\x00' + file; }
 
   regexBtn.addEventListener('click', () => {
     useRegex = !useRegex;
@@ -284,6 +368,10 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
     }
     statusEl.textContent = 'Searching\u2026';
     resultsEl.innerHTML = '';
+    collapsedBranches.clear();
+    dismissedBranches.clear();
+    collapsedFiles.clear();
+    dismissedFiles.clear();
     vscode.postMessage({ type: 'search', query: q, isRegex: useRegex });
   }
 
@@ -293,7 +381,8 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
   window.addEventListener('message', e => {
     const msg = e.data;
     if (msg.type === 'results') {
-      renderResults(msg.results);
+      lastResults = msg.results;
+      renderResults(lastResults);
     } else if (msg.type === 'error') {
       statusEl.textContent = '';
       resultsEl.innerHTML = '<div class="error">' + escHtml(msg.message) + '</div>';
@@ -307,35 +396,111 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
       return;
     }
 
-    statusEl.textContent = results.length + ' match' + (results.length !== 1 ? 'es' : '') + ' across all branches';
-
-    // Group by branch
+    // Group by branch → file
     const byBranch = {};
     for (const r of results) {
-      if (!byBranch[r.branch]) byBranch[r.branch] = [];
-      byBranch[r.branch].push(r);
+      if (!byBranch[r.branch]) byBranch[r.branch] = {};
+      if (!byBranch[r.branch][r.fileName]) byBranch[r.branch][r.fileName] = [];
+      byBranch[r.branch][r.fileName].push(r);
     }
 
+    // Compute active match count for status bar
+    let activeMatches = 0;
+    for (const branch of Object.keys(byBranch)) {
+      if (dismissedBranches.has(branch)) continue;
+      for (const file of Object.keys(byBranch[branch])) {
+        if (!dismissedFiles.has(fileKey(branch, file))) {
+          activeMatches += byBranch[branch][file].length;
+        }
+      }
+    }
+    const hiddenCount = results.length - activeMatches;
+    statusEl.textContent = results.length + ' match' + (results.length !== 1 ? 'es' : '') +
+      ' across all branches' + (hiddenCount > 0 ? ' (' + hiddenCount + ' hidden)' : '');
+
     for (const branch of Object.keys(byBranch).sort()) {
+      if (dismissedBranches.has(branch)) continue;
+
+      const branchFiles = byBranch[branch];
+      const isCollapsed = collapsedBranches.has(branch);
+
+      let branchCount = 0;
+      for (const file of Object.keys(branchFiles)) {
+        if (!dismissedFiles.has(fileKey(branch, file))) branchCount += branchFiles[file].length;
+      }
+
       const group = document.createElement('div');
       group.className = 'branch-group';
 
+      // Branch header row
       const label = document.createElement('div');
       label.className = 'branch-label';
-      label.textContent = '⑂ ' + branch + '  (' + byBranch[branch].length + ')';
+      label.innerHTML =
+        '<span class="toggle-arrow">' + (isCollapsed ? '&#9654;' : '&#9660;') + '</span>' +
+        '<span class="branch-name" title="' + escHtml(branch) + '">&#9898; ' + escHtml(branch) + '</span>' +
+        '<span class="match-count">(' + branchCount + ')</span>' +
+        '<button class="dismiss-btn" title="Remove from results">\u2715</button>';
+
+      label.querySelector('.dismiss-btn').addEventListener('click', e => {
+        e.stopPropagation();
+        dismissedBranches.add(branch);
+        renderResults(lastResults);
+      });
+      label.addEventListener('click', () => {
+        if (isCollapsed) collapsedBranches.delete(branch);
+        else collapsedBranches.add(branch);
+        renderResults(lastResults);
+      });
       group.appendChild(label);
 
-      for (const match of byBranch[branch]) {
-        const item = document.createElement('div');
-        item.className = 'match';
-        item.innerHTML =
-          '<span class="match-file">' + escHtml(match.fileName) + '</span>' +
-          '<span class="match-line">:' + match.lineNumber + '</span>' +
-          buildMatchContent(match.content, match.matchStart, match.matchEnd);
-        item.addEventListener('click', () => {
-          vscode.postMessage({ type: 'openNote', branch: match.branch, fileName: match.fileName, lineNumber: match.lineNumber, matchStart: match.matchStart, matchEnd: match.matchEnd });
-        });
-        group.appendChild(item);
+      if (!isCollapsed) {
+        for (const fileName of Object.keys(branchFiles).sort()) {
+          const fk = fileKey(branch, fileName);
+          if (dismissedFiles.has(fk)) continue;
+
+          const fileMatches = branchFiles[fileName];
+          const isFileCollapsed = collapsedFiles.has(fk);
+
+          const fileGroup = document.createElement('div');
+          fileGroup.className = 'file-group';
+
+          // File header row
+          const fileLabel = document.createElement('div');
+          fileLabel.className = 'file-label';
+          fileLabel.innerHTML =
+            '<span class="toggle-arrow">' + (isFileCollapsed ? '&#9654;' : '&#9660;') + '</span>' +
+            '<span class="file-name" title="' + escHtml(fileName) + '">' + escHtml(fileName) + '</span>' +
+            '<span class="match-count">(' + fileMatches.length + ')</span>' +
+            '<button class="dismiss-btn" title="Remove from results">\u2715</button>';
+
+          fileLabel.querySelector('.dismiss-btn').addEventListener('click', e => {
+            e.stopPropagation();
+            dismissedFiles.add(fk);
+            renderResults(lastResults);
+          });
+          fileLabel.addEventListener('click', () => {
+            if (isFileCollapsed) collapsedFiles.delete(fk);
+            else collapsedFiles.add(fk);
+            renderResults(lastResults);
+          });
+          fileGroup.appendChild(fileLabel);
+
+          if (!isFileCollapsed) {
+            for (const match of fileMatches) {
+              const item = document.createElement('div');
+              item.className = 'match';
+              item.innerHTML =
+                '<span class="match-line">:' + match.lineNumber + '</span>' +
+                buildMatchContent(match.content, match.matchStart, match.matchEnd);
+              item.addEventListener('click', () => {
+                vscode.postMessage({ type: 'openNote', branch: match.branch, fileName: match.fileName, lineNumber: match.lineNumber, matchStart: match.matchStart, matchEnd: match.matchEnd });
+              });
+              fileGroup.appendChild(item);
+            }
+          }
+
+          group.appendChild(fileGroup);
+        }
       }
 
       resultsEl.appendChild(group);

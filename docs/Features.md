@@ -90,6 +90,9 @@ Webview panel for searching across every branch in the shadow repo without switc
 
 - Type a query and press **Enter** or click **Search**
 - Toggle the **`.*`** button to treat the query as a regular expression (case-insensitive)
-- Results are grouped by branch with a match count per branch
-- Each result shows the file path, line number, and a content preview with the matched text highlighted
+- Results are grouped by **branch → file**, with match counts at each level
+- The current branch searches from disk, so uncommitted and untracked files are included
+- Click a branch or file header to **collapse/expand** its results
+- Hover a branch or file header and click **✕** to **dismiss** it from the current results view
+- Each result row shows the line number and a content preview with the matched text highlighted
 - Clicking any result opens the file as **readonly** at the matched line, with the match highlighted in the editor — no branch switch required

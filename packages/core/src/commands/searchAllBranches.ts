@@ -1,4 +1,7 @@
 import * as cp from "child_process";
+import * as fs from "fs";
+import * as path from "path";
+import { findMarkdownFiles } from "../find-markdown-files";
 import { BranchSearchMatch, BranchSearchOptions } from "../notes-types";
 
 export function searchAllBranches(
@@ -29,6 +32,20 @@ export function searchAllBranches(
 
 	const results: BranchSearchMatch[] = [];
 
+	// Detect the currently checked-out branch so we can read from disk for it
+	let currentBranch: string | null = null;
+	try {
+		currentBranch = cp
+			.execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], {
+				cwd: shadowPath,
+				encoding: "utf-8",
+				stdio: ["pipe", "pipe", "pipe"],
+			})
+			.trim();
+	} catch {
+		// If detection fails, fall through — all branches will use git show
+	}
+
 	type MatchResult = { start: number; end: number } | null;
 	let matcher: (line: string) => MatchResult;
 
@@ -52,6 +69,36 @@ export function searchAllBranches(
 	}
 
 	for (const branch of branches) {
+		// For the currently checked-out branch, read from disk so uncommitted
+		// changes and new untracked files are included in the results.
+		if (branch === currentBranch) {
+			const diskFiles = findMarkdownFiles(shadowPath);
+			for (const absFile of diskFiles) {
+				let content: string;
+				try {
+					content = fs.readFileSync(absFile, "utf-8");
+				} catch {
+					continue;
+				}
+				const relFile = path.relative(shadowPath, absFile).replace(/\\/g, "/");
+				const lines = content.split("\n");
+				for (let i = 0; i < lines.length; i++) {
+					const m = matcher(lines[i]);
+					if (m) {
+						results.push({
+							branch,
+							fileName: relFile,
+							lineNumber: i + 1,
+							content: lines[i],
+							matchStart: m.start,
+							matchEnd: m.end,
+						});
+					}
+				}
+			}
+			continue;
+		}
+
 		let lsOutput: string;
 		try {
 			lsOutput = cp.execFileSync("git", ["ls-tree", "-r", "--name-only", branch], {
