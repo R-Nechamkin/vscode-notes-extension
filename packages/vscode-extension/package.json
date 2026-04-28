@@ -144,6 +144,11 @@
     "configuration": {
       "title": "Notes Program",
       "properties": {
+        "notes.projectPath": {
+          "type": "string",
+          "default": "",
+          "description": "Absolute path to the project being tracked. If empty, defaults to ~/web-dev/repos/website."
+        },
         "notes.shadowRepo.path": {
           "type": "string",
           "default": "",

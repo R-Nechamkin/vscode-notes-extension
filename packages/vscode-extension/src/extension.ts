@@ -1,4 +1,5 @@
 import * as fs from "fs";
+import * as os from "os";
 import * as path from "path";
 import * as vscode from "vscode";
 import { Notes } from "@notes/core";
@@ -16,9 +17,6 @@ import { WikilinkCompletionProvider } from "./features/completion/wikilink-compl
 import { activateLinkRenameSync } from "./features/rename/link-rename-sync";
 import { NotesWorkspaceSymbolProvider, NotesDocumentSymbolProvider } from "./features/symbols/notes-symbols";
 import { activateMarkdownPreview } from "./features/preview/markdown-preview";
-
-// TODO: make this dynamic once multi-root workspace detection is reliable
-const ACTIVE_PROJECT_PATH = "/home/rnechamk/web-dev/repos/website";
 
 export function activate(context: vscode.ExtensionContext) {
 	const config = vscode.workspace.getConfiguration("notes");
@@ -174,10 +172,12 @@ function resolveWorkspaceContext(config: vscode.WorkspaceConfiguration): NotesVa
 	}
 
 	const configuredShadowPath = config.get<string>("shadowRepo.path", "");
+	const defaultProjectPath = path.join(os.homedir(), "web-dev/repos/website");
+	const projectPath = config.get<string>("projectPath", "") || defaultProjectPath;
 
 	return {
-		projectPath: ACTIVE_PROJECT_PATH,
-		shadowPath: configuredShadowPath || defaultShadowPath(ACTIVE_PROJECT_PATH),
+		projectPath,
+		shadowPath: configuredShadowPath || defaultShadowPath(projectPath),
 	};
 }
 
