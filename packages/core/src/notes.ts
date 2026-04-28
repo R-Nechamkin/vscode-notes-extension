@@ -112,7 +112,7 @@ export class Notes {
 	}
 
 	searchAllBranches(query: string, options?: BranchSearchOptions): BranchSearchMatch[] {
-		return searchAllBranches(this.root, query, options);
+		return searchAllBranches(this, query, options);
 	}
 
 	getBestMatch(query: string): string | undefined {

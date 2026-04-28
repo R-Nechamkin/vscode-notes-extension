@@ -1,18 +1,16 @@
 import * as cp from "child_process";
 import * as fs from "fs";
 import * as path from "path";
-import { findMarkdownFiles } from "../find-markdown-files";
 import { BranchSearchMatch, BranchSearchOptions } from "../notes-types";
+import { DiskVault } from "../model/disk-vault";
+import { Notes } from "../notes";
 
-export function searchAllBranches(
-	shadowPath: string,
-	query: string,
-	options?: BranchSearchOptions
-): BranchSearchMatch[] {
+export function searchAllBranches(notes: Notes, query: string, options?: BranchSearchOptions): BranchSearchMatch[] {
 	let branchOutput: string;
+	const { root } = notes;
 	try {
 		branchOutput = cp.execFileSync("git", ["branch", "--list"], {
-			cwd: shadowPath,
+			cwd: root,
 			encoding: "utf-8",
 			stdio: ["pipe", "pipe", "pipe"],
 		});
@@ -37,7 +35,7 @@ export function searchAllBranches(
 	try {
 		currentBranch = cp
 			.execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], {
-				cwd: shadowPath,
+				cwd: root,
 				encoding: "utf-8",
 				stdio: ["pipe", "pipe", "pipe"],
 			})
@@ -72,7 +70,7 @@ export function searchAllBranches(
 		// For the currently checked-out branch, read from disk so uncommitted
 		// changes and new untracked files are included in the results.
 		if (branch === currentBranch) {
-			const diskFiles = findMarkdownFiles(shadowPath);
+			const diskFiles = new DiskVault(root).list().map(r => r.uri.path);
 			for (const absFile of diskFiles) {
 				let content: string;
 				try {
@@ -80,7 +78,7 @@ export function searchAllBranches(
 				} catch {
 					continue;
 				}
-				const relFile = path.relative(shadowPath, absFile).replace(/\\/g, "/");
+				const relFile = path.relative(root, absFile).replace(/\\/g, "/");
 				const lines = content.split("\n");
 				for (let i = 0; i < lines.length; i++) {
 					const m = matcher(lines[i]);
@@ -102,7 +100,7 @@ export function searchAllBranches(
 		let lsOutput: string;
 		try {
 			lsOutput = cp.execFileSync("git", ["ls-tree", "-r", "--name-only", branch], {
-				cwd: shadowPath,
+				cwd: root,
 				encoding: "utf-8",
 				stdio: ["pipe", "pipe", "pipe"],
 			});
@@ -119,7 +117,7 @@ export function searchAllBranches(
 			let content: string;
 			try {
 				content = cp.execFileSync("git", ["show", `${branch}:${file}`], {
-					cwd: shadowPath,
+					cwd: root,
 					encoding: "utf-8",
 					stdio: ["pipe", "pipe", "pipe"],
 				});
