@@ -1,13 +1,49 @@
+import * as cp from "child_process";
+import * as path from "path";
 import * as vscode from "vscode";
 import { Notes, BranchSearchMatch } from "@notes/core";
+
+const NOTES_BRANCH_SCHEME = "notes-branch";
+
+class NotesBranchContentProvider implements vscode.TextDocumentContentProvider {
+	constructor(private readonly getNotes: () => Notes) {}
+
+	provideTextDocumentContent(uri: vscode.Uri): string {
+		const branch = decodeURIComponent(uri.authority);
+		const fileName = uri.path.slice(1);
+		const shadowPath = this.getNotes().root;
+		try {
+			return cp.execFileSync("git", ["show", `${branch}:${fileName}`], {
+				cwd: shadowPath,
+				encoding: "utf-8",
+				stdio: ["pipe", "pipe", "pipe"],
+			});
+		} catch {
+			return `// Could not load "${fileName}" from branch "${branch}"`;
+		}
+	}
+}
 
 export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscode.Disposable {
 	public static readonly viewId = "notes.crossBranchSearch";
 
 	private view?: vscode.WebviewView;
 	private disposables: vscode.Disposable[] = [];
+	private lastDecoratedEditor?: vscode.TextEditor;
+	private readonly matchDecorationType = vscode.window.createTextEditorDecorationType({
+		backgroundColor: new vscode.ThemeColor("editor.findMatchHighlightBackground"),
+		borderRadius: "2px",
+	});
 
-	constructor(private readonly getNotes: () => Notes) {}
+	constructor(private readonly getNotes: () => Notes) {
+		this.disposables.push(
+			this.matchDecorationType,
+			vscode.workspace.registerTextDocumentContentProvider(
+				NOTES_BRANCH_SCHEME,
+				new NotesBranchContentProvider(getNotes)
+			)
+		);
+	}
 
 	dispose(): void {
 		this.disposables.forEach(d => d.dispose());
@@ -30,15 +66,21 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
 		this.disposables.push(
 			webviewView.webview.onDidReceiveMessage(msg => {
 				if (msg.type === "search") {
-					this.runSearch(webviewView, msg.query as string);
+					this.runSearch(webviewView, msg.query as string, !!(msg.isRegex as boolean));
 				} else if (msg.type === "openNote") {
-					this.openNote(msg.branch as string, msg.fileName as string, msg.lineNumber as number);
+					this.openNote(
+						msg.branch as string,
+						msg.fileName as string,
+						msg.lineNumber as number,
+						msg.matchStart as number | undefined,
+						msg.matchEnd as number | undefined
+					);
 				}
 			})
 		);
 	}
 
-	private runSearch(webviewView: vscode.WebviewView, query: string): void {
+	private runSearch(webviewView: vscode.WebviewView, query: string, isRegex: boolean): void {
 		if (!query.trim()) {
 			webviewView.webview.postMessage({ type: "results", results: [] });
 			return;
@@ -46,7 +88,7 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
 
 		let results: BranchSearchMatch[];
 		try {
-			results = this.getNotes().searchAllBranches(query.trim().toLowerCase());
+			results = this.getNotes().searchAllBranches(query.trim(), { isRegex });
 		} catch {
 			webviewView.webview.postMessage({
 				type: "error",
@@ -58,28 +100,45 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
 		webviewView.webview.postMessage({ type: "results", results });
 	}
 
-	private openNote(branch: string, fileName: string, lineNumber: number): void {
+	private openNote(
+		branch: string,
+		fileName: string,
+		lineNumber: number,
+		matchStart?: number,
+		matchEnd?: number
+	): void {
 		const notes = this.getNotes();
 		const currentBranch = notes.getShadowBranch();
 
+		let openPromise: Thenable<vscode.TextEditor>;
+
 		if (branch === currentBranch) {
-			const filePath = require("path").join(notes.root, fileName);
-			const uri = vscode.Uri.file(filePath);
-			vscode.window.showTextDocument(uri, {
-				selection: new vscode.Range(lineNumber - 1, 0, lineNumber - 1, 0),
-			});
+			const filePath = path.join(notes.root, fileName);
+			openPromise = vscode.window.showTextDocument(vscode.Uri.file(filePath), { preview: true });
 		} else {
-			vscode.window
-				.showInformationMessage(
-					`"${fileName}" is on branch "${branch}". Switch notes branch to open it.`,
-					"Switch Branch"
-				)
-				.then(choice => {
-					if (choice === "Switch Branch") {
-						vscode.commands.executeCommand("notes.syncBranch");
-					}
-				});
+			const uri = vscode.Uri.from({
+				scheme: NOTES_BRANCH_SCHEME,
+				authority: encodeURIComponent(branch),
+				path: "/" + fileName,
+			});
+			openPromise = vscode.window.showTextDocument(uri, { preview: true, viewColumn: vscode.ViewColumn.One });
 		}
+
+		openPromise.then(editor => {
+			const line = Math.max(0, lineNumber - 1);
+			const lineLength = editor.document.lineAt(line).text.length;
+			const startChar = matchStart ?? 0;
+			const endChar = matchEnd ?? lineLength;
+			const range = new vscode.Range(line, startChar, line, endChar);
+
+			if (this.lastDecoratedEditor && this.lastDecoratedEditor !== editor) {
+				this.lastDecoratedEditor.setDecorations(this.matchDecorationType, []);
+			}
+			editor.setDecorations(this.matchDecorationType, [range]);
+			editor.revealRange(range, vscode.TextEditorRevealType.InCenter);
+			editor.selection = new vscode.Selection(line, startChar, line, startChar);
+			this.lastDecoratedEditor = editor;
+		});
 	}
 
 	private getHtml(): string {
@@ -115,8 +174,8 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
     border-color: var(--vscode-focusBorder);
   }
   button {
-    background: var(--vscode-button-background);
-    color: var(--vscode-button-foreground);
+    background: var(--vscode-button-secondaryBackground, var(--vscode-button-background));
+    color: var(--vscode-button-secondaryForeground, var(--vscode-button-foreground));
     border: none;
     padding: 4px 10px;
     cursor: pointer;
@@ -124,7 +183,19 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
     border-radius: 2px;
   }
   button:hover {
+    background: var(--vscode-button-secondaryHoverBackground, var(--vscode-button-hoverBackground));
+  }
+  #searchBtn {
+    background: var(--vscode-button-background);
+    color: var(--vscode-button-foreground);
+  }
+  #searchBtn:hover {
     background: var(--vscode-button-hoverBackground);
+  }
+  #regexBtn.active {
+    outline: 1px solid var(--vscode-focusBorder);
+    background: var(--vscode-inputOption-activeBackground, var(--vscode-button-background));
+    color: var(--vscode-inputOption-activeForeground, var(--vscode-button-foreground));
   }
   .status {
     color: var(--vscode-descriptionForeground);
@@ -168,6 +239,11 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
     max-height: 2.8em;
     overflow: hidden;
   }
+  .match-highlight {
+    background: var(--vscode-editor-findMatchHighlightBackground, rgba(255, 214, 0, 0.3));
+    color: inherit;
+    border-radius: 2px;
+  }
   .error {
     color: var(--vscode-errorForeground);
   }
@@ -176,6 +252,7 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
 <body>
 <div class="search-row">
   <input type="text" id="query" placeholder="Search all branches…" />
+  <button id="regexBtn" title="Use regular expression">.*</button>
   <button id="searchBtn">Search</button>
 </div>
 <div id="status" class="status"></div>
@@ -185,15 +262,29 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
   const vscode = acquireVsCodeApi();
   const queryInput = document.getElementById('query');
   const searchBtn = document.getElementById('searchBtn');
+  const regexBtn = document.getElementById('regexBtn');
   const statusEl = document.getElementById('status');
   const resultsEl = document.getElementById('results');
+  let useRegex = false;
+
+  regexBtn.addEventListener('click', () => {
+    useRegex = !useRegex;
+    regexBtn.classList.toggle('active', useRegex);
+  });
 
   function doSearch() {
     const q = queryInput.value.trim();
     if (!q) return;
-    statusEl.textContent = 'Searching…';
+    if (useRegex) {
+      try { new RegExp(q); } catch (e) {
+        statusEl.textContent = 'Invalid regex: ' + e.message;
+        resultsEl.innerHTML = '';
+        return;
+      }
+    }
+    statusEl.textContent = 'Searching\u2026';
     resultsEl.innerHTML = '';
-    vscode.postMessage({ type: 'search', query: q });
+    vscode.postMessage({ type: 'search', query: q, isRegex: useRegex });
   }
 
   searchBtn.addEventListener('click', doSearch);
@@ -240,15 +331,29 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
         item.innerHTML =
           '<span class="match-file">' + escHtml(match.fileName) + '</span>' +
           '<span class="match-line">:' + match.lineNumber + '</span>' +
-          '<div class="match-content">' + escHtml(match.content.trim()) + '</div>';
+          buildMatchContent(match.content, match.matchStart, match.matchEnd);
         item.addEventListener('click', () => {
-          vscode.postMessage({ type: 'openNote', branch: match.branch, fileName: match.fileName, lineNumber: match.lineNumber });
+          vscode.postMessage({ type: 'openNote', branch: match.branch, fileName: match.fileName, lineNumber: match.lineNumber, matchStart: match.matchStart, matchEnd: match.matchEnd });
         });
         group.appendChild(item);
       }
 
       resultsEl.appendChild(group);
     }
+  }
+
+  function buildMatchContent(content, matchStart, matchEnd) {
+    const offset = content.length - content.trimStart().length;
+    const trimmed = content.trim();
+    if (matchStart == null || matchEnd == null || matchStart >= matchEnd) {
+      return '<div class="match-content">' + escHtml(trimmed) + '</div>';
+    }
+    const s = Math.max(0, matchStart - offset);
+    const e = Math.min(trimmed.length, Math.max(s, matchEnd - offset));
+    const before = escHtml(trimmed.slice(0, s));
+    const match = escHtml(trimmed.slice(s, e));
+    const after = escHtml(trimmed.slice(e));
+    return '<div class="match-content">' + before + '<mark class="match-highlight">' + match + '</mark>' + after + '</div>';
   }
 
   function escHtml(str) {
