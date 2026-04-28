@@ -30,6 +30,14 @@ export interface SearchMatch {
 	content: string;
 }
 
+export interface BranchSearchMatch extends SearchMatch {
+	branch: string;
+}
+
+export interface BranchSearchOptions {
+	branches?: string[];
+}
+
 export interface ImportNoteOptions {
 	sourcePath: string;
 	onOverwrite?: () => Promise<boolean>;

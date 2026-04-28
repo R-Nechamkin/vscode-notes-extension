@@ -9,7 +9,7 @@
 - **open** `<title>` — Open an existing note by name in `$EDITOR`
 - **import** `<file-path>` — Move an existing `.md` file into the notes repo
 - **daily** — Create/open today's daily note (in `daily/YYYY-MM-DD.md`)
-- **search** `<query> [--tag <tag>]` — Full-text search across notes, optionally filtered by tag
+- **search** `<query> [--tag <tag>] [--all-branches]` — Full-text search across notes, optionally filtered by tag. Add `--all-branches` to search every branch in the shadow repo without switching branches; output is prefixed with `[branch-name]`
 - **list** `[--tag <tag>] [--branch <branch>]` — List notes, optionally filtered by tag or branch
 - **commit** `[message]` — Commit current note changes to the shadow repo
 - **`<git-command>`** — Any unknown command is passed through to the shadow repo's git
@@ -83,3 +83,13 @@ Two sub-sections for graph hygiene:
 
 - **Orphans** — notes that have no backlinks at all; click any item to open the note
 - **Placeholders** — wikilinks that reference a note that doesn't exist yet (shown as `[[target]]` with a `?` icon and tooltip)
+
+#### Search All Branches (`notes.crossBranchSearch`)
+
+Webview panel for searching across every branch in the shadow repo without switching branches.
+
+- Type a query and press **Enter** or click **Search**
+- Results are grouped by branch with a match count per branch
+- Each result shows the file path, line number, and a content preview
+- Clicking a result on the **current branch** opens the file at that line
+- Clicking a result on a **different branch** prompts to switch to that branch via `notes.syncBranch`

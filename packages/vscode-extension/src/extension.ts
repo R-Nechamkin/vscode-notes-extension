@@ -9,6 +9,7 @@ import { ConnectionsProvider } from "./features/panels/connections-panel";
 import { NotesListProvider } from "./features/panels/notes-list-panel";
 import { TagsProvider } from "./features/panels/tags-panel";
 import { OrphansProvider } from "./features/panels/orphans-panel";
+import { CrossBranchSearchPanel } from "./features/panels/cross-branch-search-panel";
 import { CanvasEditorProvider } from "./features/canvas/canvas-provider";
 import { activateGraphPanel } from "./features/graph/graph-panel";
 import { WikilinkCompletionProvider } from "./features/completion/wikilink-completion";
@@ -39,16 +40,19 @@ export function activate(context: vscode.ExtensionContext) {
 	const tagsProvider = new TagsProvider(vault);
 	const notesListProvider = new NotesListProvider(vault);
 	const orphansProvider = new OrphansProvider(vault);
+	const crossBranchSearchPanel = new CrossBranchSearchPanel(() => notes);
 
 	context.subscriptions.push(
 		connectionsProvider,
 		tagsProvider,
 		notesListProvider,
 		orphansProvider,
+		crossBranchSearchPanel,
 		vscode.window.registerTreeDataProvider("notes.connections", connectionsProvider),
 		vscode.window.registerTreeDataProvider("notes.tags", tagsProvider),
 		vscode.window.registerTreeDataProvider("notes.notesList", notesListProvider),
-		vscode.window.registerTreeDataProvider("notes.orphans", orphansProvider)
+		vscode.window.registerTreeDataProvider("notes.orphans", orphansProvider),
+		vscode.window.registerWebviewViewProvider(CrossBranchSearchPanel.viewId, crossBranchSearchPanel)
 	);
 
 	let scannerDisposable: vscode.Disposable | undefined;
