@@ -108,26 +108,6 @@ export class CacheVault implements IVault {
 		return backlinks;
 	}
 
-	getOrphans(): FileResource[] {
-		return this.list().filter(resource => this.getBacklinks(resource.uri).length === 0);
-	}
-
-	getPlaceholders(): { uri?: NoteURI; title?: string }[] {
-		const seen = new Set<string>();
-		const placeholders: { uri?: NoteURI; title?: string }[] = [];
-		for (const resource of this.resources.values()) {
-			for (const link of resource.links) {
-				const key = link.target.uri?.path || link.target.title;
-				if (!key || seen.has(key)) continue;
-				seen.add(key);
-				if (!this.find(link.target)) {
-					placeholders.push(link.target);
-				}
-			}
-		}
-		return placeholders;
-	}
-
 	private notifyListeners(): void {
 		for (const listener of this.listeners) {
 			listener();

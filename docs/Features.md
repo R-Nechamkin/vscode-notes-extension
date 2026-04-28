@@ -78,13 +78,6 @@ Alphabetical list of all indexed notes.
 - Click any note to open it
 - **Right-click → Delete Note** — permanently deletes the file (confirms before deleting)
 
-#### Orphans & Placeholders (`notes.orphans`)
-
-Two sub-sections for graph hygiene:
-
-- **Orphans** — notes that have no backlinks at all; click any item to open the note
-- **Placeholders** — wikilinks that reference a note that doesn't exist yet (shown as `[[target]]` with a `?` icon and tooltip)
-
 #### Search All Branches (`notes.crossBranchSearch`)
 
 Webview panel for searching across every branch in the shadow repo without switching branches.

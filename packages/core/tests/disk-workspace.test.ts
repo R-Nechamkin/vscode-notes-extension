@@ -38,13 +38,6 @@ describe("DiskVault", () => {
 		expect(resource!.title).toBe("Note B");
 	});
 
-	it("getPlaceholders() returns unresolved wikilink targets", () => {
-		const ws = new DiskVault(tmpDir);
-		// note-a links to note-b (exists), should have no placeholders
-		const placeholders = ws.getPlaceholders();
-		expect(placeholders).not.toContain("note-b");
-	});
-
 	it("mutation methods are no-ops", () => {
 		const ws = new DiskVault(tmpDir);
 		const resource = ws.list()[0];

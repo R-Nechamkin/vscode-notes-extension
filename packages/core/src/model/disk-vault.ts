@@ -79,22 +79,4 @@ export class DiskVault implements IVault {
 	getConnections(uri: NoteURI): Connection[] {
 		return [...this.getLinks(uri), ...this.getBacklinks(uri)];
 	}
-
-	getOrphans(): FileResource[] {
-		return this.list().filter(r => this.getBacklinks(r.uri).length === 0);
-	}
-
-	getPlaceholders(): { uri?: NoteURI; title?: string }[] {
-		const seen = new Set<string>();
-		const placeholders: { uri?: NoteURI; title?: string }[] = [];
-		for (const resource of this.list()) {
-			for (const link of resource.links) {
-				const key = link.target.uri?.path || link.target.title;
-				if (!key || seen.has(key)) continue;
-				seen.add(key);
-				if (!this.find(link.target)) placeholders.push(link.target);
-			}
-		}
-		return placeholders;
-	}
 }

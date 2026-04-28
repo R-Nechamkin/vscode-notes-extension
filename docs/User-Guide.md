@@ -120,10 +120,6 @@ Lists every `#tag` across all indexed notes. Each tag is expandable to show note
 
 Browsable list of all notes in the shadow repo. Right-click → **Delete Note** to remove a note with confirmation.
 
-### Orphans & Placeholders
-
-- **Orphans** — Notes that exist but are never linked to by any other note.
-- **Placeholders** — `[[wikilinks]]` that reference a note that doesn't exist yet. Useful for finding broken links or notes you meant to write.
 
 ### Search All Branches
 

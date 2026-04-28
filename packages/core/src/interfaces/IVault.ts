@@ -16,7 +16,5 @@ export interface IVault {
 	getLinks(uri: NoteURI): Connection[];
 	getBacklinks(uri: NoteURI): Connection[];
 	getConnections(uri: NoteURI): Connection[];
-	getOrphans(): FileResource[];
-	getPlaceholders(): { uri?: NoteURI; title?: string }[];
 	subscribe(listener: () => void): () => void;
 }
