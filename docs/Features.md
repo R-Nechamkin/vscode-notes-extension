@@ -37,6 +37,7 @@
 
 | Setting | Default | Description |
 |---------|---------|-------------|
+| `notes.projectPath` | `""` | The path the extension should use for the project that the shadow repo mirrors (empty = `~/web-dev/repos/website`) |
 | `notes.shadowRepo.path` | `""` | Override shadow repo path (empty = `~/.notes/<project-name>/`) |
 | `notes.shadowRepo.autoSync` | `true` | Auto-sync notes branch when project branch changes |
 | `notes.shadowRepo.autoCommit` | `true` | Auto-commit unsaved notes before branch switch |
