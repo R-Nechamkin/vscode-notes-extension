@@ -4,7 +4,7 @@ import { Notes } from "@notes/core";
 
 /**
  * When a .md file inside the notes shadow repo is renamed via VS Code,
- * update all [[wikilinks]] in other notes that reference the old title or basename.
+ * update all [[links]] in other notes that reference the old title or basename.
  */
 export function activateLinkRenameSync(
 	context: vscode.ExtensionContext,

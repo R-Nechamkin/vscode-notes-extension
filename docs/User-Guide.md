@@ -77,7 +77,7 @@ tags: backend, api
 Link to another note with [[note-basename]] or [[note-basename|display text]].
 ```
 
-Wikilinks (`[[…]]`) create backlinks tracked automatically across all panels and the graph.
+Wikilinks (`[[…]]`) and Markdown links (`[text](path/to/file.md)`) create backlinks tracked automatically across all panels and the graph.
 
 ---
 
@@ -162,9 +162,9 @@ Type `[[` in any Markdown file to get an autocomplete dropdown of all indexed no
 
 When you rename a `.md` file inside the shadow repo (via F2 or Explorer rename), the extension prompts:
 
-> `"old-name" was renamed to "new-name". Update N note(s) with wikilinks pointing to the old name?`
+> `"old-name" was renamed to "new-name". Update N note(s) with links pointing to the old name?`
 
-Choosing **Update Links** rewrites all `[[wikilinks]]` in other notes automatically.
+Choosing **Update Links** rewrites all links in other notes automatically.
 
 ---
 
@@ -225,7 +225,7 @@ All commands run from **your project directory** (not the shadow repo):
 | `notes search <query> --tag <tag>` | Full-text search filtered by tag |
 | `notes search <query> --all-branches` | Search every branch without switching |
 | `notes search <query> --regex` | Treat query as a regular expression |
-| `notes rename <old-key> <new-key>` | Rename a note and update all wikilinks |
+| `notes rename <old-key> <new-key>` | Rename a note and update all links |
 | `notes commit [message]` | Commit shadow repo changes |
 | `notes import <file>` | Import an existing Markdown file into the shadow repo |
 

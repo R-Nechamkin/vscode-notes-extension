@@ -3,7 +3,7 @@ import { FileResource, ResourceLink, Tag, Section } from "../model/resource";
 
 /**
  * Parse a markdown file into a Resource.
- * Extracts: title, frontmatter properties, wikilinks, tags, sections.
+ * Extracts: title, frontmatter properties, links, tags, sections.
  * No VS Code dependencies.
  */
 export function parseMarkdown(uri: NoteURI, content: string): FileResource {
