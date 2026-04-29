@@ -5,7 +5,7 @@ import * as path from "path";
 import { ShadowRepo } from "./shadow-repo";
 import { CacheVault } from "./model/cache-vault";
 import { DiskVault } from "./model/disk-vault";
-import { ExtensionFilter, IVault } from "./interfaces/IVault";
+import { ExtensionFilter, WritableVault } from "./interfaces/IVault";
 import { IResponse } from "./interfaces/IResponse";
 import { createNote } from "./note-utils/createNote";
 import { getDailyNote } from "./note-utils/dailyNote";
@@ -30,6 +30,8 @@ import {
 	RenameResult,
 	SyncResult,
 } from "./notes-types";
+import { isNotNull } from "./utils/isNotNull";
+import { CombinedVault } from "./model/combined-vault";
 
 export interface ImportNoteResult {
 	ok: boolean;
@@ -37,16 +39,24 @@ export interface ImportNoteResult {
 	fileName?: string;
 }
 
-function createVault(enableCache: boolean | undefined, diskRoot: string, extensionFilter: ExtensionFilter): IVault {
-	return enableCache || !diskRoot ? new CacheVault(extensionFilter) : new DiskVault(diskRoot);
+function createVault(
+	enableCache: boolean | undefined,
+	diskRoot: string,
+	extensionFilter: ExtensionFilter
+): WritableVault {
+	return enableCache || !diskRoot
+		? new CacheVault(diskRoot, extensionFilter)
+		: new DiskVault(diskRoot, extensionFilter);
 }
 
 export class Notes {
 	/*The vaults exposes the notes kept by us */
-	public readonly vault: IVault;
-	public readonly globalVault: IVault | undefined;
-	public readonly workspaceVault: IVault | undefined;
+	public readonly vault: WritableVault;
+	public readonly globalVault: WritableVault | undefined;
+	public readonly workspaceVault: WritableVault | undefined;
+	public readonly combinedVault: CombinedVault;
 	private readonly repo: ShadowRepo;
+
 	public get root() {
 		return this.config.shadowPath;
 	}
@@ -55,14 +65,19 @@ export class Notes {
 		return this.config.global?.path ?? path.join(os.homedir(), ".notes", "_global");
 	}
 
+	public get vaults() {
+		return [this.vault, this.globalVault, this.workspaceVault].filter(isNotNull);
+	}
+
 	constructor(private readonly config: NotesConfig) {
 		this.repo = new ShadowRepo(config);
 		this.vault = createVault(config.enableCache, this.root, { allExtensions: true });
+
 		this.globalVault =
 			config.global && createVault(config.enableCache, config.global.path, { allExtensions: true });
-		this.workspaceVault =
-			config.workspace &&
-			createVault(config.enableCache, config.workspace.path, { extensions: [".md", ".canvas", ".log"] });
+		this.workspaceVault = config.workspace && createVault(config.enableCache, config.workspace.path, {});
+
+		this.combinedVault = new CombinedVault(this.vaults);
 	}
 
 	isNotesFile(filePath: string): boolean {

@@ -6,7 +6,7 @@ import { NoteURI } from "../model/uri";
 import { ListNotesOptions, NoteSummary } from "../notes-types";
 
 export function listNotes(shadowPath: string, options?: ListNotesOptions): NoteSummary[] {
-	const files = findNoteFiles(shadowPath, options?.allExtensions);
+	const files = findNoteFiles(shadowPath, options);
 	const summaries: NoteSummary[] = [];
 
 	for (const filePath of files) {

@@ -10,7 +10,7 @@ export class ConnectionsProvider implements vscode.TreeDataProvider<ConnectionIt
 	readonly onDidChangeTreeData = this._onDidChangeTreeData.event;
 	private disposables: vscode.Disposable[] = [];
 
-	constructor(private notes: Notes) {
+	constructor(private vault: IVault) {
 		this.disposables.push(
 			vscode.window.onDidChangeActiveTextEditor(() => {
 				this.refresh();
@@ -18,14 +18,10 @@ export class ConnectionsProvider implements vscode.TreeDataProvider<ConnectionIt
 		);
 
 		this.disposables.push({
-			dispose: this.workspace.subscribe(() => {
+			dispose: this.vault.subscribe(() => {
 				this.refresh();
 			}),
 		});
-	}
-
-	private get workspace() {
-		return this.notes.vault;
 	}
 
 	refresh(): void {
@@ -56,22 +52,22 @@ export class ConnectionsProvider implements vscode.TreeDataProvider<ConnectionIt
 		}
 
 		const uri = NoteURI.file(editor.document.uri.fsPath);
-		const resource = this.workspace.get(uri);
+		const resource = this.vault.get(uri);
 		if (!resource) {
 			return [
 				new ConnectionItem("Current note is not indexed yet", vscode.TreeItemCollapsibleState.None, "empty"),
 			];
 		}
 
-		const backlinks = this.workspace.getBacklinks(uri);
-		const links = this.workspace.getLinks(uri);
+		const backlinks = this.vault.getBacklinks(uri);
+		const links = this.vault.getLinks(uri);
 
 		const items: ConnectionItem[] = [];
 
 		if (backlinks.length > 0) {
 			items.push(new ConnectionItem("Backlinks", vscode.TreeItemCollapsibleState.Expanded, "header"));
 			for (const bl of backlinks) {
-				const source = this.workspace.get(bl.source);
+				const source = this.vault.get(bl.source);
 				if (source) {
 					items.push(
 						new ConnectionItem(source.title, vscode.TreeItemCollapsibleState.None, "backlink", source.uri)
@@ -83,7 +79,7 @@ export class ConnectionsProvider implements vscode.TreeDataProvider<ConnectionIt
 		if (links.length > 0) {
 			items.push(new ConnectionItem("Forward Links", vscode.TreeItemCollapsibleState.Expanded, "header"));
 			for (const link of links) {
-				const target = this.workspace.get(link.target);
+				const target = this.vault.get(link.target);
 				if (target) {
 					items.push(
 						new ConnectionItem(target.title, vscode.TreeItemCollapsibleState.None, "link", target.uri)

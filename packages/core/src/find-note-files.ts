@@ -2,11 +2,10 @@ import * as fs from "fs";
 import * as path from "path";
 import { ExtensionFilter } from "./interfaces/IVault";
 
-export function findNoteFiles(dir: string, filter?: ExtensionFilter | boolean): string[] {
+export function findNoteFiles(dir: string, filter?: ExtensionFilter): string[] {
 	const results: string[] = [];
 
-	const allExtensions = typeof filter === "boolean" ? filter : filter?.allExtensions;
-	const extensions = typeof filter === "object" ? filter.extensions : undefined;
+	const { allowHiddenFiles, ignorePatterns, allExtensions, extensions } = filter ?? {};
 
 	const entryIsNoteFile = (entry: fs.Dirent): boolean => {
 		if (!entry.isFile()) {
@@ -19,7 +18,9 @@ export function findNoteFiles(dir: string, filter?: ExtensionFilter | boolean): 
 	};
 
 	for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-		if (entry.name.startsWith(".")) continue;
+		if (entry.name.startsWith(".") && !allowHiddenFiles) continue;
+		if (ignorePatterns?.some(pattern => entry.name.includes(pattern))) continue;
+
 		const fullPath = path.join(dir, entry.name);
 		if (entry.isDirectory()) {
 			results.push(...findNoteFiles(fullPath, filter));
@@ -28,4 +29,8 @@ export function findNoteFiles(dir: string, filter?: ExtensionFilter | boolean): 
 		}
 	}
 	return results;
+}
+
+export function isHiddenFile(filePath: string): boolean {
+	return filePath.split("/").some(part => part.startsWith(".") && part !== ".notes");
 }

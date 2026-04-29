@@ -1,17 +1,15 @@
 import * as fs from "fs";
-import { IVault } from "../interfaces/IVault";
+import { WritableVault } from "../interfaces/IVault";
 import { NoteURI } from "./uri";
 import { FileResource } from "./resource";
 import { findNoteFiles } from "../find-note-files";
 import { parseMarkdown } from "../parser/markdown-parser";
 
-export class DiskVault extends IVault {
-	constructor(private readonly notesRoot: string) {
-		super();
-	}
-
+export class DiskVault extends WritableVault {
 	// --- Mutations (no-ops) ---
 	set(_resource: FileResource, _emitChange?: boolean): void {}
+	loadFiles(): void {}
+	loadFile(_filePath: string): void {}
 	delete(_uri: NoteURI, _emitChange?: boolean): boolean {
 		return false;
 	}
@@ -23,7 +21,7 @@ export class DiskVault extends IVault {
 
 	// --- Queries ---
 	list(): FileResource[] {
-		const files = findNoteFiles(this.notesRoot, true);
+		const files = findNoteFiles(this.root, this.extensionFilter);
 		return files.map(filePath => {
 			const content = fs.readFileSync(filePath, "utf-8");
 			return parseMarkdown(NoteURI.file(filePath), content);

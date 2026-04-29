@@ -129,8 +129,7 @@ Visible when `notes.globalNotes.display` is `"separate"` (default). Lists all fi
 
 ### Workspace Files
 
-Visible when `notes.panels.scope` is `"workspace"`. Shows a browsable folder tree of all `.md` and `.canvas` files in your project directory. Kept completely separate from the shadow notes — the Notes, Tags, and Connections panels are unaffected.
-
+Visible when `notes.panels.scope` is `"workspace"`. Shows a browsable folder tree of all `.md` and `.canvas` files in your project directory. 
 
 ### Search All Branches
 
@@ -242,6 +241,7 @@ All commands run from **your project directory** (not the shadow repo):
 | `notes rename <old-key> <new-key>` | Rename a note and update all links |
 | `notes commit [message]` | Commit shadow repo changes |
 | `notes import <file>` | Import an existing Markdown file into the shadow repo |
+| `notes session` | Start an interactive REPL session for running multiple commands |
 
 ---
 

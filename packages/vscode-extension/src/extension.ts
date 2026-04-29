@@ -45,11 +45,11 @@ export function activate(context: vscode.ExtensionContext) {
 	const globalDisplay = config.get<string>("globalNotes.display", "separate");
 	vscode.commands.executeCommand("setContext", "notes.globalDisplay", globalDisplay);
 
-	const vault = notes.vault;
-	const connectionsProvider = new ConnectionsProvider(notes);
-	const tagsProvider = new TagsProvider(vault);
+	const mainVault = notes.vault;
+	const connectionsProvider = new ConnectionsProvider(notes.combinedVault);
+	const tagsProvider = new TagsProvider(notes.combinedVault);
 	const notesListProvider = new NotesListPanel(
-		vault,
+		mainVault,
 		globalDisplay === "merged" ? { secondary: { vault: notes.globalVault!, label: "Global Notes" } } : undefined
 	);
 	const crossBranchSearchPanel = new CrossBranchSearchPanel(
@@ -96,8 +96,8 @@ export function activate(context: vscode.ExtensionContext) {
 
 	const restartScanner = () => {
 		scannerDisposable?.dispose();
-		vault.clear(false);
-		scannerDisposable = new VaultScanner(vault, notes.root);
+		mainVault.clear(false);
+		scannerDisposable = new VaultScanner(mainVault, notes.root);
 		if (notes.globalVault) {
 			context.subscriptions.push(new VaultScanner(notes.globalVault, notes.globalNotesPath));
 		}
@@ -160,16 +160,16 @@ export function activate(context: vscode.ExtensionContext) {
 	);
 
 	activateCommands(context, () => notes);
-	context.subscriptions.push(CanvasEditorProvider.register(context, vault));
+	context.subscriptions.push(CanvasEditorProvider.register(context, mainVault));
 
 	// Graph panel (replaces the placeholder showGraph command registered inside activateCommands)
-	activateGraphPanel(context, vault);
+	activateGraphPanel(context, mainVault);
 
 	// Wikilink completion
 	context.subscriptions.push(
 		vscode.languages.registerCompletionItemProvider(
 			"markdown",
-			new WikilinkCompletionProvider(vault),
+			new WikilinkCompletionProvider(mainVault),
 			"[" // trigger on second [ after the first
 		)
 	);
@@ -179,12 +179,12 @@ export function activate(context: vscode.ExtensionContext) {
 
 	// Workspace + document symbol search
 	context.subscriptions.push(
-		vscode.languages.registerWorkspaceSymbolProvider(new NotesWorkspaceSymbolProvider(vault)),
-		vscode.languages.registerDocumentSymbolProvider("markdown", new NotesDocumentSymbolProvider(vault))
+		vscode.languages.registerWorkspaceSymbolProvider(new NotesWorkspaceSymbolProvider(mainVault)),
+		vscode.languages.registerDocumentSymbolProvider("markdown", new NotesDocumentSymbolProvider(mainVault))
 	);
 
 	// Markdown preview enhancements (hover, definition, code lens)
-	activateMarkdownPreview(context, vault);
+	activateMarkdownPreview(context, mainVault);
 
 	// Focus connections panel command (used by code lens)
 	context.subscriptions.push(
