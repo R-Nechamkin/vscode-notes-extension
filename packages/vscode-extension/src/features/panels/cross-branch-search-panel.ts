@@ -373,6 +373,9 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
     min-width: 0;
   }
   .match {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
     padding: 3px 4px 3px 24px;
     cursor: pointer;
     border-radius: 2px;
@@ -380,6 +383,29 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
   }
   .match:hover {
     background: var(--vscode-list-hoverBackground);
+  }
+  .match-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .match-dismiss-btn {
+    background: none;
+    border: none;
+    color: var(--vscode-icon-foreground, var(--vscode-foreground));
+    opacity: 0;
+    padding: 0 3px;
+    cursor: pointer;
+    font-size: 11px;
+    line-height: 1.4;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .match:hover .match-dismiss-btn {
+    opacity: 0.6;
+  }
+  .match-dismiss-btn:hover {
+    opacity: 1 !important;
+    background: var(--vscode-toolbar-hoverBackground);
   }
   .match-line {
     color: var(--vscode-descriptionForeground);
@@ -431,8 +457,10 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
   const dismissedBranches = new Set();
   const collapsedFiles = new Set();  // key: "branch\x00file"
   const dismissedFiles = new Set();  // key: "branch\x00file"
+  const dismissedMatches = new Set();  // key: "branch\x00file\x00lineNumber"
 
   function fileKey(branch, file) { return branch + '\x00' + file; }
+  function matchKey(branch, file, lineNumber) { return branch + '\x00' + file + '\x00' + lineNumber; }
 
   regexBtn.addEventListener('click', () => {
     useRegex = !useRegex;
@@ -460,6 +488,7 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
     dismissedBranches.clear();
     collapsedFiles.clear();
     dismissedFiles.clear();
+    dismissedMatches.clear();
     vscode.postMessage({ type: 'search', query: q, isRegex: useRegex, includeWorkspace });
   }
 
@@ -497,8 +526,9 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
     for (const branch of Object.keys(byBranch)) {
       if (dismissedBranches.has(branch)) continue;
       for (const file of Object.keys(byBranch[branch])) {
-        if (!dismissedFiles.has(fileKey(branch, file))) {
-          activeMatches += byBranch[branch][file].length;
+        if (dismissedFiles.has(fileKey(branch, file))) continue;
+        for (const m of byBranch[branch][file]) {
+          if (!dismissedMatches.has(matchKey(branch, file, m.lineNumber))) activeMatches++;
         }
       }
     }
@@ -514,8 +544,12 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
 
       let branchCount = 0;
       for (const file of Object.keys(branchFiles)) {
-        if (!dismissedFiles.has(fileKey(branch, file))) branchCount += branchFiles[file].length;
+        if (dismissedFiles.has(fileKey(branch, file))) continue;
+        for (const m of branchFiles[file]) {
+          if (!dismissedMatches.has(matchKey(branch, file, m.lineNumber))) branchCount++;
+        }
       }
+      if (branchCount === 0) continue;
 
       const group = document.createElement('div');
       group.className = 'branch-group';
@@ -555,10 +589,13 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
           // File header row
           const fileLabel = document.createElement('div');
           fileLabel.className = 'file-label';
+          const visibleCount = fileMatches.filter(m => !dismissedMatches.has(matchKey(branch, fileName, m.lineNumber))).length;
+          if (visibleCount === 0) continue;
+
           fileLabel.innerHTML =
             '<span class="toggle-arrow">' + (isFileCollapsed ? '&#9654;' : '&#9660;') + '</span>' +
             '<span class="file-name" title="' + escHtml(fileName) + '">' + escHtml(fileName) + '</span>' +
-            '<span class="match-count">(' + fileMatches.length + ')</span>' +
+            '<span class="match-count">(' + visibleCount + ')</span>' +
             '<button class="dismiss-btn" title="Remove from results">\u2715</button>';
 
           fileLabel.querySelector('.dismiss-btn').addEventListener('click', e => {
@@ -575,11 +612,19 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
 
           if (!isFileCollapsed) {
             for (const match of fileMatches) {
+              const mk = matchKey(branch, fileName, match.lineNumber);
+              if (dismissedMatches.has(mk)) continue;
               const item = document.createElement('div');
               item.className = 'match';
               item.innerHTML =
-                '<span class="match-line">:' + match.lineNumber + '</span>' +
-                buildMatchContent(match.content, match.matchStart, match.matchEnd);
+                '<div class="match-body"><span class="match-line">:' + match.lineNumber + '</span>' +
+                buildMatchContent(match.content, match.matchStart, match.matchEnd) + '</div>' +
+                '<button class="match-dismiss-btn" title="Dismiss this result">\u2715</button>';
+              item.querySelector('.match-dismiss-btn').addEventListener('click', e => {
+                e.stopPropagation();
+                dismissedMatches.add(mk);
+                renderResults(lastResults);
+              });
               item.addEventListener('click', () => {
                 vscode.postMessage({ type: 'openNote', branch: match.branch, fileName: match.fileName, lineNumber: match.lineNumber, matchStart: match.matchStart, matchEnd: match.matchEnd });
               });

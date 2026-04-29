@@ -64,7 +64,7 @@ export function activate(context: vscode.ExtensionContext) {
 		crossBranchSearchPanel,
 		vscode.window.registerTreeDataProvider("notes.connections", connectionsProvider),
 		vscode.window.registerTreeDataProvider("notes.tags", tagsProvider),
-		vscode.window.registerTreeDataProvider("notes.notesList", notesListProvider),
+		vscode.window.createTreeView("notes.notesList", { treeDataProvider: notesListProvider, canSelectMany: true }),
 		vscode.window.registerWebviewViewProvider(CrossBranchSearchPanel.viewId, crossBranchSearchPanel)
 	);
 
