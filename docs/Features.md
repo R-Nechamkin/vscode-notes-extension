@@ -88,7 +88,7 @@ Visible when `notes.globalNotes.display` is `"separate"` (default). Lists all no
 
 #### Workspace Files (`notes.workspaceFiles`)
 
-Visible when `notes.panels.scope` is `"workspace"`. Shows a browsable folder tree of all `.md` and `.canvas` files in the project directory. These files are kept separate from the shadow notes vault — the Notes, Tags, and Connections panels continue to show only shadow repo notes.
+Visible when `notes.panels.scope` is `"workspace"`. Shows a browsable folder tree of all `.md`, `.canvas`, and `.log` files in the project directory. These files are kept separate from the shadow notes vault — the Notes, Tags, and Connections panels continue to show only shadow repo notes.
 
 #### Search All Branches (`notes.crossBranchSearch`)
 

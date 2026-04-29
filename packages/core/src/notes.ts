@@ -5,7 +5,7 @@ import * as path from "path";
 import { ShadowRepo } from "./shadow-repo";
 import { CacheVault } from "./model/cache-vault";
 import { DiskVault } from "./model/disk-vault";
-import { IVault } from "./interfaces/IVault";
+import { ExtensionFilter, IVault } from "./interfaces/IVault";
 import { IResponse } from "./interfaces/IResponse";
 import { createNote } from "./note-utils/createNote";
 import { getDailyNote } from "./note-utils/dailyNote";
@@ -37,20 +37,32 @@ export interface ImportNoteResult {
 	fileName?: string;
 }
 
+function createVault(enableCache: boolean | undefined, diskRoot: string, extensionFilter: ExtensionFilter): IVault {
+	return enableCache || !diskRoot ? new CacheVault(extensionFilter) : new DiskVault(diskRoot);
+}
+
 export class Notes {
-	/*The notes vault exposes the notes kept by us */
+	/*The vaults exposes the notes kept by us */
 	public readonly vault: IVault;
+	public readonly globalVault: IVault | undefined;
+	public readonly workspaceVault: IVault | undefined;
 	private readonly repo: ShadowRepo;
 	public get root() {
 		return this.config.shadowPath;
 	}
 
 	public get globalNotesPath() {
-		return this.config.globalNotesPath ?? path.join(os.homedir(), ".notes", "_global");
+		return this.config.global?.path ?? path.join(os.homedir(), ".notes", "_global");
 	}
+
 	constructor(private readonly config: NotesConfig) {
 		this.repo = new ShadowRepo(config);
-		this.vault = config.enableCache ? new CacheVault() : new DiskVault(this.root);
+		this.vault = createVault(config.enableCache, this.root, { allExtensions: true });
+		this.globalVault =
+			config.global && createVault(config.enableCache, config.global.path, { allExtensions: true });
+		this.workspaceVault =
+			config.workspace &&
+			createVault(config.enableCache, config.workspace.path, { extensions: [".md", ".canvas", ".log"] });
 	}
 
 	isNotesFile(filePath: string): boolean {
@@ -116,7 +128,7 @@ export class Notes {
 	}
 
 	getNotesNicely() {
-		const items = this.vault.list();
+		const items = [...this.vault.list(), ...(this.globalVault?.list() ?? [])];
 		const notesRoot = this.root;
 
 		return items

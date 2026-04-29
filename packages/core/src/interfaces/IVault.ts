@@ -3,7 +3,20 @@ import { FileResource } from "../model/resource";
 import { Connection } from "../model/resource";
 import { listByFolder } from "../model/listByFolder";
 
+export interface ExtensionFilter {
+	extensions?: readonly string[];
+	allExtensions?: boolean;
+}
+
+const DEFAULT_EXTENSION_FILTER: ExtensionFilter = { extensions: [".md", ".canvas"] };
+
 export abstract class IVault {
+	readonly extensionFilter: ExtensionFilter;
+
+	constructor(extensionFilter: ExtensionFilter = DEFAULT_EXTENSION_FILTER) {
+		this.extensionFilter = extensionFilter;
+	}
+
 	// Mutations
 	abstract set(resource: FileResource, emitChange?: boolean): void;
 	abstract delete(uri: NoteURI, emitChange?: boolean): boolean;
