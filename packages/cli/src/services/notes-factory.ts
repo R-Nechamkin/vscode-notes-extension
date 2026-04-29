@@ -1,7 +1,7 @@
 import * as path from "path";
 import { Notes } from "@notes/core";
 
-function deriveConfig(projectPath: string): { projectPath: string; shadowPath: string } {
+export function deriveConfig(projectPath: string): { projectPath: string; shadowPath: string } {
 	const projectName = path.basename(projectPath);
 	const homeDir = process.env.HOME ?? process.env.USERPROFILE ?? "";
 	return {
