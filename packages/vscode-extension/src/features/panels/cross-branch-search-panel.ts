@@ -1,7 +1,8 @@
 import * as cp from "child_process";
+import * as fs from "fs";
 import * as path from "path";
 import * as vscode from "vscode";
-import { Notes, BranchSearchMatch } from "@notes/core";
+import { Notes, BranchSearchMatch, findNoteFiles } from "@notes/core";
 
 const NOTES_BRANCH_SCHEME = "notes-branch";
 
@@ -36,7 +37,10 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
 		borderRadius: "2px",
 	});
 
-	constructor(private readonly getNotes: () => Notes) {
+	constructor(
+		private readonly getNotes: () => Notes,
+		private readonly getProjectPath: () => string
+	) {
 		this.disposables.push(
 			this.matchDecorationType,
 			vscode.workspace.registerTextDocumentContentProvider(
@@ -67,7 +71,12 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
 		this.disposables.push(
 			webviewView.webview.onDidReceiveMessage(msg => {
 				if (msg.type === "search") {
-					this.runSearch(webviewView, msg.query as string, !!(msg.isRegex as boolean));
+					this.runSearch(
+						webviewView,
+						msg.query as string,
+						!!(msg.isRegex as boolean),
+						!!(msg.includeWorkspace as boolean)
+					);
 				} else if (msg.type === "openNote") {
 					this.openNote(
 						msg.branch as string,
@@ -81,7 +90,12 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
 		);
 	}
 
-	private runSearch(webviewView: vscode.WebviewView, query: string, isRegex: boolean): void {
+	private runSearch(
+		webviewView: vscode.WebviewView,
+		query: string,
+		isRegex: boolean,
+		includeWorkspace: boolean
+	): void {
 		if (!query.trim()) {
 			webviewView.webview.postMessage({ type: "results", results: [] });
 			return;
@@ -98,7 +112,70 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
 			return;
 		}
 
+		if (includeWorkspace) {
+			results = [...results, ...this.searchWorkspaceFiles(query.trim(), isRegex)];
+		}
+
 		webviewView.webview.postMessage({ type: "results", results });
+	}
+
+	private searchWorkspaceFiles(query: string, isRegex: boolean): BranchSearchMatch[] {
+		const projectPath = this.getProjectPath();
+		if (!projectPath) return [];
+
+		let matcher: (line: string) => { start: number; end: number } | null;
+		if (isRegex) {
+			let re: RegExp;
+			try {
+				re = new RegExp(query);
+			} catch {
+				return [];
+			}
+			matcher = line => {
+				re.lastIndex = 0;
+				const m = re.exec(line);
+				return m ? { start: m.index, end: m.index + m[0].length } : null;
+			};
+		} else {
+			const lower = query.toLowerCase();
+			matcher = line => {
+				const i = line.toLowerCase().indexOf(lower);
+				return i >= 0 ? { start: i, end: i + query.length } : null;
+			};
+		}
+
+		const results: BranchSearchMatch[] = [];
+		let files: string[];
+		try {
+			files = findNoteFiles(projectPath, false);
+		} catch {
+			return [];
+		}
+
+		for (const file of files) {
+			let content: string;
+			try {
+				content = fs.readFileSync(file, "utf-8");
+			} catch {
+				continue;
+			}
+			const rel = path.relative(projectPath, file);
+			const lines = content.split("\n");
+			for (let i = 0; i < lines.length; i++) {
+				const m = matcher(lines[i]);
+				if (m) {
+					results.push({
+						branch: "_workspace",
+						fileName: rel,
+						lineNumber: i + 1,
+						content: lines[i],
+						matchStart: m.start,
+						matchEnd: m.end,
+					});
+				}
+			}
+		}
+		return results;
 	}
 
 	private openNote(
@@ -113,7 +190,10 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
 
 		let openPromise: Thenable<vscode.TextEditor>;
 
-		if (branch === currentBranch) {
+		if (branch === "_workspace") {
+			const filePath = path.join(this.getProjectPath(), fileName);
+			openPromise = vscode.window.showTextDocument(vscode.Uri.file(filePath), { preview: true });
+		} else if (branch === currentBranch) {
 			const filePath = path.join(notes.root, fileName);
 			openPromise = vscode.window.showTextDocument(vscode.Uri.file(filePath), { preview: true });
 		} else {
@@ -198,7 +278,7 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
   #searchBtn:hover {
     background: var(--vscode-button-hoverBackground);
   }
-  #regexBtn.active {
+  #regexBtn.active, #wsBtn.active {
     outline: 1px solid var(--vscode-focusBorder);
     background: var(--vscode-inputOption-activeBackground, var(--vscode-button-background));
     color: var(--vscode-inputOption-activeForeground, var(--vscode-button-foreground));
@@ -328,6 +408,7 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
 <div class="search-row">
   <input type="text" id="query" placeholder="Search all branches…" />
   <button id="regexBtn" title="Use regular expression">.*</button>
+  <button id="wsBtn" title="Include workspace files (slow on large repos)">WS</button>
   <button id="searchBtn">Search</button>
 </div>
 <div id="status" class="status"></div>
@@ -338,9 +419,11 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
   const queryInput = document.getElementById('query');
   const searchBtn = document.getElementById('searchBtn');
   const regexBtn = document.getElementById('regexBtn');
+  const wsBtn = document.getElementById('wsBtn');
   const statusEl = document.getElementById('status');
   const resultsEl = document.getElementById('results');
   let useRegex = false;
+  let includeWorkspace = false;
   let lastResults = [];
 
   // Collapse / dismiss state — cleared on each new search
@@ -354,6 +437,11 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
   regexBtn.addEventListener('click', () => {
     useRegex = !useRegex;
     regexBtn.classList.toggle('active', useRegex);
+  });
+
+  wsBtn.addEventListener('click', () => {
+    includeWorkspace = !includeWorkspace;
+    wsBtn.classList.toggle('active', includeWorkspace);
   });
 
   function doSearch() {
@@ -372,7 +460,7 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
     dismissedBranches.clear();
     collapsedFiles.clear();
     dismissedFiles.clear();
-    vscode.postMessage({ type: 'search', query: q, isRegex: useRegex });
+    vscode.postMessage({ type: 'search', query: q, isRegex: useRegex, includeWorkspace });
   }
 
   searchBtn.addEventListener('click', doSearch);

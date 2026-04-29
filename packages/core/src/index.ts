@@ -4,7 +4,7 @@ export { findNoteFiles } from "./find-note-files";
 export { NoteURI } from "./model/uri";
 export { FileResource, FolderResource, TResource, ResourceLink, Tag, Section, Connection } from "./model/resource";
 export { CacheVault } from "./model/cache-vault";
-export { IVault } from "./interfaces/IVault";
+export { IVault, ExtensionFilter } from "./interfaces/IVault";
 
 // Canvas types (US1)
 export * from "./model/canvas-types";

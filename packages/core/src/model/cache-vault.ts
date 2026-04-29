@@ -1,7 +1,7 @@
 import { NoteURI } from "./uri";
 import { FolderResource, FileResource } from "./resource";
 import { Connection } from "./resource";
-import { IVault } from "../interfaces/IVault";
+import { IVault, ExtensionFilter } from "../interfaces/IVault";
 import { listByFolder } from "./listByFolder";
 
 type WorkspaceListener = () => void;
@@ -9,6 +9,10 @@ type WorkspaceListener = () => void;
 export class CacheVault extends IVault {
 	private resources: Map<string, FileResource> = new Map();
 	private listeners: Set<WorkspaceListener> = new Set();
+
+	constructor(extensionFilter?: ExtensionFilter) {
+		super(extensionFilter);
+	}
 
 	set(resource: FileResource, emitChange = true): void {
 		this.resources.set(resource.uri.path, resource);

@@ -1,8 +1,13 @@
 import { ShadowRepoConfig } from "./shadow-repo";
 
+export interface VaultDirectoryConfig {
+	path: string;
+}
+
 export interface NotesConfig extends ShadowRepoConfig {
 	enableCache?: boolean;
-	globalNotesPath?: string;
+	global?: VaultDirectoryConfig;
+	workspace?: VaultDirectoryConfig;
 }
 
 export interface DailyNoteOptions {

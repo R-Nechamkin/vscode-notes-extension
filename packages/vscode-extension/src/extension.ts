@@ -4,10 +4,10 @@ import * as path from "path";
 import * as vscode from "vscode";
 import { Notes } from "@notes/core";
 import { activateBranchWatcher } from "./features/branch-watcher";
-import { activateWorkspaceScanner } from "./services/workspace-scanner";
+import { VaultScanner } from "./services/vault-scanner";
 import { activateCommands } from "./features/note-commands";
 import { ConnectionsProvider } from "./features/panels/connections-panel";
-import { NotesListProvider } from "./features/panels/notes-list-panel";
+import { NotesListPanel } from "./features/panels/notes-list-panel";
 import { TagsProvider } from "./features/panels/tags-panel";
 import { CrossBranchSearchPanel } from "./features/panels/cross-branch-search-panel";
 import { CanvasEditorProvider } from "./features/canvas/canvas-provider";
@@ -25,19 +25,37 @@ export function activate(context: vscode.ExtensionContext) {
 		return;
 	}
 
+	const panelScope = config.get<string>("panels.scope", "notes");
+
 	const notes = new Notes({
 		projectPath: ctx.projectPath,
 		shadowPath: ctx.shadowPath,
 		enableCache: true,
 		defaultBranch: config.get<string>("shadowRepo.defaultBranch", "main"),
 		syncMode: "branch-mirror",
+		global: { path: path.join(os.homedir(), ".notes", "_global") },
+		workspace: panelScope === "workspace" ? { path: ctx.projectPath } : undefined,
 	});
+	vscode.commands.executeCommand(
+		"setContext",
+		"notes.workspaceScope",
+		panelScope === "workspace" ? "enabled" : "disabled"
+	);
+
+	const globalDisplay = config.get<string>("globalNotes.display", "separate");
+	vscode.commands.executeCommand("setContext", "notes.globalDisplay", globalDisplay);
 
 	const vault = notes.vault;
 	const connectionsProvider = new ConnectionsProvider(notes);
 	const tagsProvider = new TagsProvider(vault);
-	const notesListProvider = new NotesListProvider(vault);
-	const crossBranchSearchPanel = new CrossBranchSearchPanel(() => notes);
+	const notesListProvider = new NotesListPanel(
+		vault,
+		globalDisplay === "merged" ? { secondary: { vault: notes.globalVault!, label: "Global Notes" } } : undefined
+	);
+	const crossBranchSearchPanel = new CrossBranchSearchPanel(
+		() => notes,
+		() => ctx!.projectPath
+	);
 
 	context.subscriptions.push(
 		connectionsProvider,
@@ -49,6 +67,22 @@ export function activate(context: vscode.ExtensionContext) {
 		vscode.window.registerTreeDataProvider("notes.notesList", notesListProvider),
 		vscode.window.registerWebviewViewProvider(CrossBranchSearchPanel.viewId, crossBranchSearchPanel)
 	);
+
+	if (globalDisplay === "separate") {
+		const globalNotesProvider = new NotesListPanel(notes.globalVault!);
+		context.subscriptions.push(
+			globalNotesProvider,
+			vscode.window.registerTreeDataProvider("notes.globalNotesList", globalNotesProvider)
+		);
+	}
+
+	if (panelScope === "workspace") {
+		const workspaceFilesProvider = new NotesListPanel(notes.workspaceVault!);
+		context.subscriptions.push(
+			workspaceFilesProvider,
+			vscode.window.registerTreeDataProvider("notes.workspaceFiles", workspaceFilesProvider)
+		);
+	}
 
 	let scannerDisposable: vscode.Disposable | undefined;
 	let branchWatcherDisposable: vscode.Disposable | undefined;
@@ -63,7 +97,13 @@ export function activate(context: vscode.ExtensionContext) {
 	const restartScanner = () => {
 		scannerDisposable?.dispose();
 		vault.clear(false);
-		scannerDisposable = activateWorkspaceScanner(notes, ctx.projectPath);
+		scannerDisposable = new VaultScanner(vault, notes.root);
+		if (notes.globalVault) {
+			context.subscriptions.push(new VaultScanner(notes.globalVault, notes.globalNotesPath));
+		}
+		if (notes.workspaceVault) {
+			context.subscriptions.push(new VaultScanner(notes.workspaceVault, ctx!.projectPath));
+		}
 	};
 
 	const initializeNotesWorkspace = () => {
