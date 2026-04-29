@@ -13,6 +13,7 @@
 - **search** `<query> [--tag <tag>] [--all-branches] [--regex]` — Full-text search across notes, optionally filtered by tag. Add `--all-branches` to search every branch in the shadow repo without switching branches; output is prefixed with `[branch-name]`. Add `--regex` to treat the query as a regular expression (case-insensitive).
 - **list** `[--tag <tag>] [--branch <branch>]` — List notes, optionally filtered by tag or branch
 - **commit** `[message]` — Commit current note changes to the shadow repo
+- **session** — Start an interactive REPL session for running multiple commands. Useful for debugging the caching functionality
 - **`<git-command>`** — Any unknown command is passed through to the shadow repo's git
 
 ## Extension Features
@@ -88,7 +89,7 @@ Visible when `notes.globalNotes.display` is `"separate"` (default). Lists all no
 
 #### Workspace Files (`notes.workspaceFiles`)
 
-Visible when `notes.panels.scope` is `"workspace"`. Shows a browsable folder tree of all `.md`, `.canvas`, and `.log` files in the project directory. These files are kept separate from the shadow notes vault — the Notes, Tags, and Connections panels continue to show only shadow repo notes.
+Visible when `notes.panels.scope` is `"workspace"`. Shows a browsable folder tree of all `.md`, `.canvas`, and `.log` files in the project directory. These files are kept separate from the shadow notes vault — the Notes panel only shows the shadow repo notes.
 
 #### Search All Branches (`notes.crossBranchSearch`)
 
