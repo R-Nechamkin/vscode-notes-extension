@@ -1,9 +1,9 @@
 import * as fs from "fs";
-import { IVault } from "../interfaces/IVault";
+import { WritableVault } from "../interfaces/IVault";
 import { NoteURI } from "../model/uri";
 import { RenameResult } from "../notes-types";
 
-export function renameLinks(workspace: IVault, oldPath: string, newKey: string): RenameResult[] {
+export function renameLinks(workspace: WritableVault, oldPath: string, newKey: string): RenameResult[] {
 	const oldKey = basename(oldPath);
 
 	// Also try the old title from the workspace

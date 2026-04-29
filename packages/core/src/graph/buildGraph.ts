@@ -1,7 +1,7 @@
-import { IVault } from "../interfaces/IVault";
+import { WritableVault } from "../interfaces/IVault";
 import { GraphNode, GraphEdge } from "../notes-types";
 
-export function buildGraphData(workspace: IVault): { nodes: GraphNode[]; edges: GraphEdge[] } {
+export function buildGraphData(workspace: WritableVault): { nodes: GraphNode[]; edges: GraphEdge[] } {
 	const resources = workspace.list();
 	const nodes: GraphNode[] = resources.map(r => ({
 		id: r.uri.path,

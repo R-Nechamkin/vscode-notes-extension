@@ -1,28 +1,29 @@
 import { NoteURI } from "../model/uri";
-import { FileResource } from "../model/resource";
+import { FileResource, TResource } from "../model/resource";
 import { Connection } from "../model/resource";
 import { listByFolder } from "../model/listByFolder";
 
 export interface ExtensionFilter {
 	extensions?: readonly string[];
 	allExtensions?: boolean;
+	allowHiddenFiles?: boolean;
+	ignorePatterns?: string[];
 }
 
-const DEFAULT_EXTENSION_FILTER: ExtensionFilter = { extensions: [".md", ".canvas"] };
+const DEFAULT_EXTENSION_FILTER: ExtensionFilter = {
+	allExtensions: false,
+	extensions: [".md", ".canvas", ".log"],
+	allowHiddenFiles: false,
+	ignorePatterns: ["node_modules"],
+};
 
 export abstract class IVault {
 	readonly extensionFilter: ExtensionFilter;
 
-	constructor(extensionFilter: ExtensionFilter = DEFAULT_EXTENSION_FILTER) {
-		this.extensionFilter = extensionFilter;
+	constructor(extensionFilter: ExtensionFilter = {}) {
+		this.extensionFilter = { ...DEFAULT_EXTENSION_FILTER, ...extensionFilter };
 	}
 
-	// Mutations
-	abstract set(resource: FileResource, emitChange?: boolean): void;
-	abstract delete(uri: NoteURI, emitChange?: boolean): boolean;
-	abstract clear(emitChange?: boolean): void;
-	abstract refresh(): void;
-	// Queries
 	abstract get(uri: NoteURI): FileResource | undefined;
 	abstract find(target: { uri?: NoteURI; title?: string }): FileResource | undefined;
 	abstract list(): FileResource[];
@@ -30,7 +31,6 @@ export abstract class IVault {
 	listByFolder() {
 		return listByFolder(this.list());
 	}
-
 	getLinks(uri: NoteURI): Connection[] {
 		const resource = this.get(uri);
 		if (!resource) return [];
@@ -62,3 +62,22 @@ export abstract class IVault {
 
 	abstract subscribe(listener: () => void): () => void;
 }
+
+export abstract class WritableVault extends IVault {
+	constructor(
+		public readonly root: string,
+		extensionFilter: ExtensionFilter = {}
+	) {
+		super(extensionFilter);
+	}
+
+	// Mutations
+	abstract set(resource: FileResource, emitChange?: boolean): void;
+	abstract delete(uri: NoteURI, emitChange?: boolean): boolean;
+	abstract clear(emitChange?: boolean): void;
+	abstract loadFiles(): timing;
+	abstract loadFile(filePath: string, checkHidden?: boolean, emitChange?: boolean): void;
+	abstract refresh(): void;
+}
+
+type timing = Record<string, number> | void;
