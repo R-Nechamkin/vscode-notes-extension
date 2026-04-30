@@ -68,6 +68,7 @@
 | `notes.templates.directory` | `".notes/templates"` | Directory for note templates |
 | `notes.links.format` | `"wikilink"` | Default link format for new links (`wikilink` or `markdown`) |
 | `notes.globalNotes.display` | `"separate"` | `"separate"` = global notes in their own **Global Notes** tab; `"merged"` = global notes as a folder inside the main Notes tab |
+| `notes.newNote.insertH1Title` | `false` | When creating a new note, prepend an H1 heading with the note title after the frontmatter |
 
 ### Panels
 

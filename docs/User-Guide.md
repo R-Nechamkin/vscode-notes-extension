@@ -264,3 +264,4 @@ Configure under **Settings → Notes Program** or in `settings.json`:
 | `notes.templates.directory` | `".notes/templates"` | Directory for note templates |
 | `notes.links.format` | `"wikilink"` | Default link format: `"wikilink"` (`[[…]]`) or `"markdown"` (`[…](…)`) |
 | `notes.globalNotes.display` | `"separate"` | `"separate"` = global notes in their own sidebar tab; `"merged"` = global notes as a folder inside the Notes tab |
+| `notes.newNote.insertH1Title` | `false` | When creating a new note, prepend an H1 heading with the note title after the frontmatter |

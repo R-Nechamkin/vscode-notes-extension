@@ -1,4 +1,5 @@
 import { Notes } from "@notes/core";
+import * as fs from "fs";
 import * as vscode from "vscode";
 
 export async function createNote(getNotes: () => Notes) {
@@ -13,6 +14,12 @@ export async function createNote(getNotes: () => Notes) {
 	if (result.status === "error") {
 		vscode.window.showErrorMessage(result.message);
 		return;
+	}
+
+	const isNew = result.message.includes("created successfully");
+	if (isNew && vscode.workspace.getConfiguration("notes").get<boolean>("newNote.insertH1Title", false)) {
+		const content = fs.readFileSync(result.data.filePath, "utf-8");
+		fs.writeFileSync(result.data.filePath, content + `\n# ${title}\n`, "utf-8");
 	}
 
 	vscode.window.showInformationMessage(result.message);

@@ -269,6 +269,11 @@
             "Show global notes inside the main Notes tab as a 'Global Notes' folder"
           ],
           "description": "Controls how global notes appear in the sidebar"
+        },
+        "notes.newNote.insertH1Title": {
+          "type": "boolean",
+          "default": false,
+          "description": "When creating a new note, prepend an H1 heading with the note title after the frontmatter"
         }
       }
     },

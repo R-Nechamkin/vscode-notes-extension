@@ -32,7 +32,9 @@ export async function createNoteInFolder(
 
 	if (!fs.existsSync(filePath)) {
 		const today = dayjs().format("YYYY-MM-DD");
-		fs.writeFileSync(filePath, `---\ntitle: ${title}\ndate: ${today}\ntags: \n---\n`, "utf-8");
+		const insertH1 = vscode.workspace.getConfiguration("notes").get<boolean>("newNote.insertH1Title", false);
+		const body = insertH1 ? `\n# ${title}\n` : "";
+		fs.writeFileSync(filePath, `---\ntitle: ${title}\ndate: ${today}\ntags: \n---\n${body}`, "utf-8");
 	}
 
 	const doc = await vscode.workspace.openTextDocument(filePath);
