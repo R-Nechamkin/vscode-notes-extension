@@ -77,14 +77,52 @@
         "command": "notes.deleteNote",
         "title": "Delete Note",
         "icon": "$(trash)"
+      },
+      {
+        "command": "notes.createNoteInFolder",
+        "title": "New Note Here",
+        "icon": "$(new-file)"
+      },
+      {
+        "command": "notes.createFolder",
+        "title": "New Folder Here",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "notes.pasteImage",
+        "title": "Notes: Paste Image from Clipboard"
+      },
+      {
+        "command": "notes.insertMarkdownLink",
+        "title": "Notes: Insert Markdown Link"
       }
     ],
     "menus": {
       "view/item/context": [
         {
+          "command": "notes.createNoteInFolder",
+          "when": "view == notes.notesList && viewItem == note",
+          "group": "notes_create@1"
+        },
+        {
+          "command": "notes.createNoteInFolder",
+          "when": "view == notes.notesList && viewItem == folder",
+          "group": "notes_create@1"
+        },
+        {
+          "command": "notes.createFolder",
+          "when": "view == notes.notesList && viewItem == note",
+          "group": "notes_create@2"
+        },
+        {
+          "command": "notes.createFolder",
+          "when": "view == notes.notesList && viewItem == folder",
+          "group": "notes_create@2"
+        },
+        {
           "command": "notes.deleteNote",
           "when": "view == notes.notesList && viewItem == note",
-          "group": "notes@1"
+          "group": "notes_delete@1"
         }
       ],
       "explorer/context": [
@@ -238,6 +276,16 @@
       {
         "command": "notes.openDailyNote",
         "key": "alt+d"
+      },
+      {
+        "command": "notes.insertMarkdownLink",
+        "key": "ctrl+k",
+        "when": "editorTextFocus && editorLangId == markdown"
+      },
+      {
+        "command": "notes.pasteImage",
+        "key": "ctrl+alt+v",
+        "when": "editorTextFocus && editorLangId == markdown"
       }
     ]
   },
