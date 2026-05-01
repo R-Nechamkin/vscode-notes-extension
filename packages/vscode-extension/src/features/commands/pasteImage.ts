@@ -32,6 +32,13 @@ export async function pasteImage(_getNotes: () => Notes) {
 	await editor.edit(editBuilder => {
 		editBuilder.replace(editor.selection, markdown);
 	});
+
+	// Immediately commit the image so it's tracked on the current branch
+	// and won't bleed into other branches as an untracked file on switch.
+	const config = vscode.workspace.getConfiguration("notes");
+	if (config.get<boolean>("shadowRepo.autoCommit", true)) {
+		notes.autoCommit("auto: add pasted image");
+	}
 }
 
 function getClipboardImageBuffer(): Promise<Buffer | null> {

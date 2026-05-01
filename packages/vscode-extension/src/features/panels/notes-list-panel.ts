@@ -99,8 +99,17 @@ export class NotesListPanel
 		const transferItem = dataTransfer.get(NOTES_FILE_MIME);
 		if (!transferItem) return;
 
-		const filePaths: string[] = transferItem.value;
+		let filePaths: string[];
+		try {
+			const raw = await transferItem.asString();
+			filePaths = JSON.parse(raw);
+		} catch {
+			return;
+		}
+		if (!Array.isArray(filePaths) || filePaths.length === 0) return;
+
 		const destRoot = this.vault.root;
+		fs.mkdirSync(destRoot, { recursive: true });
 		const moved: string[] = [];
 
 		for (const srcPath of filePaths) {

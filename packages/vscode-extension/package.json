@@ -105,6 +105,10 @@
         "command": "notes.moveToBranch",
         "title": "Make Branch Note",
         "icon": "$(git-branch)"
+      },
+      {
+        "command": "notes.cleanupOrphanedImages",
+        "title": "Notes: Clean Up Orphaned Images"
       }
     ],
     "menus": {
@@ -131,12 +135,12 @@
         },
         {
           "command": "notes.moveToGlobal",
-          "when": "view == notes.notesList && viewItem == note",
+          "when": "view == 'notes.notesList' && viewItem == notes.note",
           "group": "notes_move@1"
         },
         {
           "command": "notes.moveToBranch",
-          "when": "view == notes.globalNotesList && viewItem == note",
+          "when": "view == 'notes.globalNotesList' && viewItem == notes.note",
           "group": "notes_move@1"
         }
       ],
@@ -289,6 +293,11 @@
           "type": "boolean",
           "default": false,
           "description": "When creating a new note, prepend an H1 heading with the note title after the frontmatter"
+        },
+        "notes.images.autoCleanup": {
+          "type": "boolean",
+          "default": false,
+          "description": "Automatically delete images from the images/ folder when their markdown references are removed from any note on save"
         }
       }
     },

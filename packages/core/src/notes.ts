@@ -33,6 +33,7 @@ import {
 import { isNotNull } from "./utils/isNotNull";
 import { CombinedVault } from "./model/combined-vault";
 import { createAssetLink } from "./note-utils/createAssetLink";
+import { cleanupOrphanedImages, CleanupOrphanedImagesResult } from "./note-utils/cleanupOrphanedImages";
 import { NoteURI } from "./model/uri";
 
 export interface ImportNoteResult {
@@ -114,9 +115,13 @@ export class Notes {
 	}
 
 	addImage(notePath: string, imageData: Buffer): string {
-		const { markdown, filePath } = createAssetLink(notePath, imageData, { suffix: "png" });
+		const { markdown, filePath } = createAssetLink(notePath, this.root, imageData, { suffix: "png" });
 		this.getVaultForNote(filePath)?.loadFile(filePath);
 		return markdown;
+	}
+
+	cleanupOrphanedImages(dryRun = false): CleanupOrphanedImagesResult {
+		return cleanupOrphanedImages(this.root, { dryRun });
 	}
 
 	getVaultForNote(filePath: string): WritableVault | undefined {

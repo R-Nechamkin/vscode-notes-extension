@@ -100,6 +100,7 @@ Open the Command Palette (`Ctrl+Shift+P`) and search `Notes`:
 | `Notes: Commit` | — | Commit shadow repo changes with an optional message |
 | `Notes: Delete Note` | — | Delete a note with confirmation (closes open editor tabs for it) |
 | `Notes: Focus Connections Panel` | — | Bring the Connections panel into view |
+| `Notes: Clean Up Orphaned Images` | — | Scan the `images/` folder and delete any images not referenced in any note (shows a confirmation dialog before deleting) |
 
 **Canvas Explode** and **Canvas Collect** are also available via right-click in the Explorer (on `.canvas` and `.md` files respectively).
 
@@ -245,6 +246,8 @@ All commands run from **your project directory** (not the shadow repo):
 | `notes rename <old-key> <new-key>` | Rename a note and update all links |
 | `notes commit [message]` | Commit shadow repo changes |
 | `notes import <file>` | Import an existing Markdown file into the shadow repo |
+| `notes cleanup` | Delete images in `images/` not referenced by any note |
+| `notes cleanup --dry-run` | Preview which images would be deleted without deleting them |
 | `notes session` | Start an interactive REPL session for running multiple commands |
 
 ---
@@ -269,3 +272,4 @@ Configure under **Settings → Notes Program** or in `settings.json`:
 | `notes.links.format` | `"wikilink"` | Default link format: `"wikilink"` (`[[…]]`) or `"markdown"` (`[…](…)`) |
 | `notes.globalNotes.display` | `"separate"` | `"separate"` = global notes in their own sidebar tab; `"merged"` = global notes as a folder inside the Notes tab |
 | `notes.newNote.insertH1Title` | `false` | When creating a new note, prepend an H1 heading with the note title after the frontmatter |
+| `notes.images.autoCleanup` | `false` | Automatically delete images from `images/` when their references are removed from any note on save. When `false`, run **Notes: Clean Up Orphaned Images** (or `notes cleanup`) to remove them manually |

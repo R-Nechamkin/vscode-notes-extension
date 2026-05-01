@@ -161,9 +161,13 @@ export function activate(context: vscode.ExtensionContext) {
 			if (!notes.isNotesFile(doc.uri.fsPath)) return;
 
 			const currentConfig = vscode.workspace.getConfiguration("notes");
-			if (!currentConfig.get<boolean>("shadowRepo.autoCommitOnSave", false)) return;
+			if (currentConfig.get<boolean>("shadowRepo.autoCommitOnSave", false)) {
+				notes.autoCommit(`auto: save ${path.basename(doc.uri.fsPath)}`);
+			}
 
-			notes.autoCommit(`auto: save ${path.basename(doc.uri.fsPath)}`);
+			if (currentConfig.get<boolean>("images.autoCleanup", false)) {
+				notes.cleanupOrphanedImages(false);
+			}
 		})
 	);
 

@@ -14,6 +14,7 @@
 - **list** `[--tag <tag>] [--branch <branch>]` — List notes, optionally filtered by tag or branch
 - **commit** `[message]` — Commit current note changes to the shadow repo
 - **session** — Start an interactive REPL session for running multiple commands. Useful for debugging the caching functionality
+- **cleanup** `[--dry-run]` — Delete images in the `images/` folder not referenced by any note. Use `--dry-run` to preview without deleting
 - **`<git-command>`** — Any unknown command is passed through to the shadow repo's git
 
 ## Extension Features
@@ -37,8 +38,9 @@
 | `notes.connections.focus` | Focus the Connections panel in the Notes Explorer |
 | `notes.createNoteInFolder` | Create a new note inside the folder of the right-clicked tree item |
 | `notes.createFolder` | Create a subfolder (and an initial note) inside the right-clicked tree item |
-| `notes.pasteImage` | Save clipboard PNG to `assets/` next to the current note and insert `![]()` (`Ctrl+Alt+V`) |
+| `notes.pasteImage` | Save clipboard PNG to `images/` at the notes root and insert `![]()` (`Ctrl+Alt+V`) |
 | `notes.insertMarkdownLink` | Insert a `[label](url)` markdown link snippet at cursor; wraps selection as label (`Ctrl+K`) |
+| `notes.cleanupOrphanedImages` | Delete images in `images/` that are no longer referenced in any note (shows a confirmation dialog) |
 
 ### Keybindings
 
@@ -69,6 +71,7 @@
 | `notes.links.format` | `"wikilink"` | Default link format for new links (`wikilink` or `markdown`) |
 | `notes.globalNotes.display` | `"separate"` | `"separate"` = global notes in their own **Global Notes** tab; `"merged"` = global notes as a folder inside the main Notes tab |
 | `notes.newNote.insertH1Title` | `false` | When creating a new note, prepend an H1 heading with the note title after the frontmatter |
+| `notes.images.autoCleanup` | `false` | Automatically delete images from `images/` when their references are removed from any note on save. When `false`, use `Notes: Clean Up Orphaned Images` to remove them manually |
 
 ### Panels
 
