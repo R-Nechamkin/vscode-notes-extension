@@ -34,9 +34,28 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 		let isUpdatingFromWebview = false;
 
 		const sendToWebview = () => {
+			const content = document.getText();
+			const fileContents: Record<string, string> = {};
+			try {
+				const canvasDoc = JSON.parse(content);
+				const canvasDir = path.dirname(document.uri.fsPath);
+				for (const node of canvasDoc.nodes ?? []) {
+					if (node.type === "file" && node.file) {
+						try {
+							const absPath = path.resolve(canvasDir, node.file);
+							fileContents[node.file] = fs.readFileSync(absPath, "utf8");
+						} catch {
+							// File missing or unreadable — skip silently
+						}
+					}
+				}
+			} catch {
+				// Canvas JSON not parseable — send without fileContents
+			}
 			webviewPanel.webview.postMessage({
 				type: "init",
-				content: document.getText(),
+				content,
+				fileContents,
 			});
 		};
 
@@ -73,6 +92,12 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 					} finally {
 						isUpdatingFromWebview = false;
 					}
+					break;
+				}
+
+				case "updateFileContent": {
+					const absPath = path.resolve(path.dirname(document.uri.fsPath), message.file);
+					fs.writeFile(absPath, message.content, "utf8", () => {});
 					break;
 				}
 

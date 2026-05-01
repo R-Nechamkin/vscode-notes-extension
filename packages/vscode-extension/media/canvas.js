@@ -61,13 +61,20 @@ function mkNode(n){
   typeEl.className='node-type';
   const titleEl=document.createElement('span');
   titleEl.className='node-title';
+  const editBtn=document.createElement('button');
+  editBtn.className='node-edit';
+  editBtn.innerHTML='&#9998;';
+  editBtn.title='Edit';
+  editBtn.style.display='none';
+  editBtn.addEventListener('click',e=>{e.stopPropagation();if(editId===n.id)stopEdit(n.id);else startEdit(n.id);});
+
   const del=document.createElement('button');
   del.className='node-del';
   del.innerHTML='&times;';
   del.title='Delete';
   del.addEventListener('click',e=>{e.stopPropagation();deleteNode(n.id);});
 
-  hdr.append(typeEl,titleEl,del);
+  hdr.append(typeEl,titleEl,editBtn,del);
 
   const body=document.createElement('div');
   body.className='node-body';
@@ -97,14 +104,14 @@ function mkNode(n){
   el.appendChild(rs);
 
   hdr.addEventListener('mousedown',e=>{
-    if(e.target===del)return;
+    if(e.target===del||e.target===editBtn)return;
     e.preventDefault();e.stopPropagation();
     selectNode(n.id,!e.shiftKey);
     startDrag(n.id,e);
   });
 
   el.addEventListener('mousedown',e=>{
-    if(e.target===del)return;
+    if(e.target===del||e.target===editBtn)return;
     // only handle if clicking on el itself (not header, body, etc. — those bubble up)
     e.stopPropagation();
     if(mode!=='idle')return;
@@ -145,12 +152,25 @@ function updNode(el,n){
     typeEl.textContent='\ud83d\udcc4';
     const fname=(n.file||'').split('/').pop()||'Note';
     titleEl.textContent=fname+(n.subpath||'');
-    body.contentEditable='false';
-    const content=fileContents[n.file];
-    if(content!=null){
-      body.textContent=content;
-    }else{
-      body.innerHTML='<em>'+esc(n.file||'')+(n.subpath?'<br>'+esc(n.subpath):'')+'</em>';
+    const editBtnEl=el.querySelector('.node-edit');
+    if(editBtnEl){
+      editBtnEl.style.display='';
+      if(editId===n.id){
+        editBtnEl.innerHTML='&#128190;';
+        editBtnEl.title='Save';
+      }else{
+        editBtnEl.innerHTML='&#9998;';
+        editBtnEl.title='Edit';
+      }
+    }
+    if(editId!==n.id){
+      body.contentEditable='false';
+      const content=fileContents[n.file];
+      if(content!=null){
+        body.textContent=content;
+      }else{
+        body.innerHTML='<em>'+esc(n.file||'')+(n.subpath?'<br>'+esc(n.subpath):'')+'</em>';
+      }
     }
   }else if(n.type==='link'){
     el.classList.add('node-link');
@@ -284,23 +304,39 @@ function startConnect(id,side,e){
 
 function startEdit(id){
   editId=id;
-  const body=world.querySelector('[data-id="'+id+'"] .node-body');
+  const el=world.querySelector('[data-id="'+id+'"]');
+  const body=el?.querySelector('.node-body');
   if(!body)return;
   body.contentEditable='true';
   body.focus();
   const r=document.createRange();r.selectNodeContents(body);r.collapse(false);
   const s=window.getSelection();s.removeAllRanges();s.addRange(r);
+  const editBtnEl=el.querySelector('.node-edit');
+  if(editBtnEl&&editBtnEl.style.display!=='none'){
+    editBtnEl.innerHTML='&#128190;';
+    editBtnEl.title='Save';
+  }
 }
 
 function stopEdit(id){
   if(editId!==id)return;
-  const body=world.querySelector('[data-id="'+id+'"] .node-body');
+  const el=world.querySelector('[data-id="'+id+'"]');
+  const body=el?.querySelector('.node-body');
   if(!body)return;
   const txt=body.textContent||'';
   const n=doc.nodes.find(x=>x.id===id);
   if(n&&n.type==='text'&&n.text!==txt){n.text=txt;emit();}
+  if(n&&n.type==='file'&&fileContents[n.file]!==txt){
+    fileContents[n.file]=txt;
+    vsc.postMessage({type:'updateFileContent',file:n.file,content:txt});
+  }
   body.contentEditable='false';
   editId=null;
+  const editBtnEl=el.querySelector('.node-edit');
+  if(editBtnEl&&editBtnEl.style.display!=='none'){
+    editBtnEl.innerHTML='&#9998;';
+    editBtnEl.title='Edit';
+  }
   render();
 }
 
