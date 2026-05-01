@@ -3,6 +3,7 @@
 const vsc=acquireVsCodeApi();
 let doc={nodes:[],edges:[]};
 let fileContents={};
+let renderedContents={};
 let T={x:0,y:0,s:1};
 const sel=new Set();
 let mode='idle'; // idle panning dragging resizing connecting
@@ -122,6 +123,15 @@ function mkNode(n){
   body.addEventListener('dblclick',e=>{
     if(n.type==='text'){e.stopPropagation();startEdit(n.id);}
   });
+  body.addEventListener('keydown',e=>{
+    if(editId!==n.id)return;
+    if(e.key==='Enter'||e.key==='Tab'){
+      e.preventDefault();
+      e.stopPropagation();
+      document.execCommand('insertText',false,e.key==='Tab'?'\t':'\n');
+    }
+    if(e.key==='Escape'){e.stopPropagation();stopEdit(n.id);}
+  });
   body.addEventListener('blur',()=>stopEdit(n.id));
 
   return el;
@@ -165,9 +175,12 @@ function updNode(el,n){
     }
     if(editId!==n.id){
       body.contentEditable='false';
-      const content=fileContents[n.file];
-      if(content!=null){
-        body.textContent=content;
+      const rendered=renderedContents[n.file];
+      const raw=fileContents[n.file];
+      if(rendered!=null){
+        body.innerHTML='<div class="md-preview">'+rendered+'</div>';
+      }else if(raw!=null){
+        body.textContent=raw;
       }else{
         body.innerHTML='<em>'+esc(n.file||'')+(n.subpath?'<br>'+esc(n.subpath):'')+'</em>';
       }
@@ -307,6 +320,11 @@ function startEdit(id){
   const el=world.querySelector('[data-id="'+id+'"]');
   const body=el?.querySelector('.node-body');
   if(!body)return;
+  const n=doc.nodes.find(x=>x.id===id);
+  // For file nodes, swap rendered HTML back to raw markdown for editing
+  if(n&&n.type==='file'&&fileContents[n.file]!=null){
+    body.textContent=fileContents[n.file];
+  }
   body.contentEditable='true';
   body.focus();
   const r=document.createRange();r.selectNodeContents(body);r.collapse(false);
@@ -323,7 +341,7 @@ function stopEdit(id){
   const el=world.querySelector('[data-id="'+id+'"]');
   const body=el?.querySelector('.node-body');
   if(!body)return;
-  const txt=body.textContent||'';
+  const txt=body.innerText||'';
   const n=doc.nodes.find(x=>x.id===id);
   if(n&&n.type==='text'&&n.text!==txt){n.text=txt;emit();}
   if(n&&n.type==='file'&&fileContents[n.file]!==txt){
@@ -539,7 +557,11 @@ window.addEventListener('message',ev=>{
     if(!doc.nodes)doc.nodes=[];
     if(!doc.edges)doc.edges=[];
     fileContents=msg.fileContents||{};
+    renderedContents=msg.renderedContents||{};
     render();applyT();
+  }else if(msg.type==='fileContentRendered'){
+    renderedContents[msg.file]=msg.rendered;
+    render();
   }else if(msg.type==='noteSelected'){
     addNoteNode(msg.x||0,msg.y||0,msg.file);
   }

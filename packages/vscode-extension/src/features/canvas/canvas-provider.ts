@@ -1,11 +1,61 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as vscode from "vscode";
-import { NoteURI, IVault, parseCanvas, WritableVault } from "@notes/core";
+import MarkdownIt from "markdown-it";
+import { NoteURI, IVault, parseCanvas, WritableVault, parseWiklink } from "@notes/core";
 import { buildCanvasWebviewHtml } from "./canvas-webview";
 
 export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 	static readonly viewType = "notes.canvasEditor";
+
+	private readonly md = (() => {
+		const md = new MarkdownIt({ html: false, linkify: true, typographer: true });
+		// Render [[target]] and [[target|alias]] wikilinks as styled spans
+		md.core.ruler.push("wikilinks", state => {
+			const wikilinkRe = /(!?)\[\[([^\]]+)\]\]/g;
+			for (const token of state.tokens) {
+				if (token.type !== "inline" || !token.children) continue;
+				const next: typeof token.children = [];
+				for (const child of token.children) {
+					if (child.type !== "text") {
+						next.push(child);
+						continue;
+					}
+					let last = 0;
+					let m: RegExpExecArray | null;
+					wikilinkRe.lastIndex = 0;
+					while ((m = wikilinkRe.exec(child.content)) !== null) {
+						if (m.index > last) {
+							const t = new state.Token("text", "", 0);
+							t.content = child.content.slice(last, m.index);
+							next.push(t);
+						}
+						const inner = m[2];
+						const { target, alias } = parseWiklink(`[[${inner}]]`);
+						const label = alias ?? target;
+						const open = new state.Token("html_inline", "", 0);
+						open.content = `<span class="wikilink">${label}</span>`;
+						next.push(open);
+						last = m.index + m[0].length;
+					}
+					if (last < child.content.length) {
+						const t = new state.Token("text", "", 0);
+						t.content = child.content.slice(last);
+						next.push(t);
+					}
+				}
+				token.children = next;
+			}
+		});
+		return md;
+	})();
+
+	private stripFrontmatter(content: string): string {
+		if (!content.startsWith("---")) return content;
+		const end = content.indexOf("\n---", 3);
+		if (end === -1) return content;
+		return content.slice(end + 4).trimStart();
+	}
 
 	static register(context: vscode.ExtensionContext, workspace: WritableVault): vscode.Disposable {
 		const provider = new CanvasEditorProvider(context, workspace);
@@ -36,6 +86,7 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 		const sendToWebview = () => {
 			const content = document.getText();
 			const fileContents: Record<string, string> = {};
+			const renderedContents: Record<string, string> = {};
 			try {
 				const canvasDoc = JSON.parse(content);
 				const canvasDir = path.dirname(document.uri.fsPath);
@@ -43,7 +94,9 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 					if (node.type === "file" && node.file) {
 						try {
 							const absPath = path.resolve(canvasDir, node.file);
-							fileContents[node.file] = fs.readFileSync(absPath, "utf8");
+							const raw = fs.readFileSync(absPath, "utf8");
+							fileContents[node.file] = raw;
+							renderedContents[node.file] = this.md.render(this.stripFrontmatter(raw));
 						} catch {
 							// File missing or unreadable — skip silently
 						}
@@ -56,6 +109,7 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 				type: "init",
 				content,
 				fileContents,
+				renderedContents,
 			});
 		};
 
@@ -92,12 +146,18 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 					} finally {
 						isUpdatingFromWebview = false;
 					}
+					sendToWebview();
 					break;
 				}
 
 				case "updateFileContent": {
 					const absPath = path.resolve(path.dirname(document.uri.fsPath), message.file);
 					fs.writeFile(absPath, message.content, "utf8", () => {});
+					webviewPanel.webview.postMessage({
+						type: "fileContentRendered",
+						file: message.file,
+						rendered: this.md.render(this.stripFrontmatter(message.content)),
+					});
 					break;
 				}
 
