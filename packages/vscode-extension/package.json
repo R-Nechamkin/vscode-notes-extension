@@ -39,7 +39,8 @@
       },
       {
         "command": "notes.createGlobalNote",
-        "title": "Notes: Create Global Note"
+        "title": "New Global Note",
+        "icon": "$(new-file)"
       },
       {
         "command": "notes.showGraph",
@@ -97,6 +98,11 @@
         "title": "Notes: Insert Markdown Link"
       },
       {
+        "command": "notes.createGlobalFolder",
+        "title": "New Folder Here",
+        "icon": "$(new-folder)"
+      },
+      {
         "command": "notes.moveToGlobal",
         "title": "Make Global Note",
         "icon": "$(globe)"
@@ -112,36 +118,68 @@
       }
     ],
     "menus": {
+      "view/title": [
+        {
+          "command": "notes.createNoteInFolder",
+          "when": "view == 'notes.notesList'",
+          "group": "navigation@1"
+        },
+        {
+          "command": "notes.createFolder",
+          "when": "view == 'notes.notesList'",
+          "group": "navigation@2"
+        },
+        {
+          "command": "notes.createGlobalNote",
+          "when": "view == 'notes.globalNotesList'",
+          "group": "navigation@1"
+        },
+        {
+          "command": "notes.createGlobalFolder",
+          "when": "view == 'notes.globalNotesList'",
+          "group": "navigation@2"
+        }
+      ],
       "view/item/context": [
         {
           "command": "notes.createNoteInFolder",
-          "when": "view == 'notes.notesList' && (viewItem == notes.note || viewItem == notes.folder || viewItem == notes.empty)",
+          "when": "view == 'notes.notesList' && viewItem == 'notes.folder'",
           "group": "notes_create@1"
         },
         {
           "command": "notes.createFolder",
-          "when": "view == 'notes.notesList' && (viewItem == notes.note || viewItem == notes.folder || viewItem == notes.empty)",
+          "when": "view == 'notes.notesList' && viewItem == 'notes.folder'",
           "group": "notes_create@2"
         },
         {
-          "command": "notes.createGlobalNote",
-          "when": "view == 'notes.globalNotesList' && (viewItem == notes.folder || viewItem == notes.empty)",
+          "command": "notes.createNoteInFolder",
+          "when": "view == 'notes.notesList' && viewItem == 'notes.note'",
           "group": "notes_create@1"
         },
         {
+          "command": "notes.createFolder",
+          "when": "view == 'notes.notesList' && viewItem == 'notes.note'",
+          "group": "notes_create@2"
+        },
+        {
+          "command": "notes.createNoteInFolder",
+          "when": "view == 'notes.notesList' && viewItem == 'notes.empty'",
+          "group": "notes_create@1"
+        },
+        {
+          "command": "notes.createFolder",
+          "when": "view == 'notes.notesList' && viewItem == 'notes.empty'",
+          "group": "notes_create@2"
+        },
+        {
           "command": "notes.deleteNote",
-          "when": "viewItem == notes.note",
+          "when": "viewItem == 'notes.note'",
           "group": "notes_delete@1"
         },
         {
-          "command": "notes.moveToGlobal",
-          "when": "view == 'notes.notesList' && viewItem == notes.note",
-          "group": "notes_move@1"
-        },
-        {
-          "command": "notes.moveToBranch",
-          "when": "view == 'notes.globalNotesList' && viewItem == notes.note",
-          "group": "notes_move@1"
+          "command": "notes.deleteNote",
+          "when": "viewItem == 'notes.folder'",
+          "group": "notes_delete@1"
         }
       ],
       "explorer/context": [

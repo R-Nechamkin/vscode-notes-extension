@@ -21,6 +21,7 @@ import { insertMarkdownLink } from "./commands/insertMarkdownLink";
 import { moveToGlobal } from "./commands/moveToGlobal";
 import { moveToBranch } from "./commands/moveToBranch";
 import { cleanupOrphanedImages } from "./commands/cleanupOrphanedImages";
+import { createGlobalFolder } from "./commands/createGlobalFolder";
 
 export function activateCommands(context: vscode.ExtensionContext, getNotes: () => Notes): void {
 	const registerCommand = (command: string, callback: (getNotes: () => Notes, ...args: any[]) => void) => {
@@ -46,4 +47,5 @@ export function activateCommands(context: vscode.ExtensionContext, getNotes: () 
 	registerCommand("moveToGlobal", moveToGlobal);
 	registerCommand("moveToBranch", moveToBranch);
 	registerCommand("cleanupOrphanedImages", cleanupOrphanedImages);
+	registerCommand("createGlobalFolder", createGlobalFolder);
 }

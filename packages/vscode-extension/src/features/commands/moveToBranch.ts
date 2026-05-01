@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as vscode from "vscode";
-import { Notes } from "@notes/core";
+import { Notes, NoteURI } from "@notes/core";
 
 export async function moveToBranch(
 	getNotes: () => Notes,
@@ -31,6 +31,8 @@ export async function moveToBranch(
 		try {
 			fs.copyFileSync(srcPath, destPath);
 			fs.unlinkSync(srcPath);
+			notes.globalVault?.delete(NoteURI.file(srcPath));
+			notes.vault.loadFile(destPath);
 			moved.push(fileName);
 		} catch (err) {
 			vscode.window.showErrorMessage(`Notes: Failed to move "${fileName}" to branch notes: ${err}`);

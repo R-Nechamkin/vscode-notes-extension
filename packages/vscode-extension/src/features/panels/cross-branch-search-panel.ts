@@ -39,7 +39,8 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
 
 	constructor(
 		private readonly getNotes: () => Notes,
-		private readonly getProjectPath: () => string
+		private readonly getProjectPath: () => string,
+		private readonly showWorkspaceSearch: () => boolean
 	) {
 		this.disposables.push(
 			this.matchDecorationType,
@@ -85,6 +86,11 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
 						msg.matchStart as number | undefined,
 						msg.matchEnd as number | undefined
 					);
+				} else if (msg.type === "ready") {
+					webviewView.webview.postMessage({
+						type: "config",
+						showWorkspaceSearch: this.showWorkspaceSearch(),
+					});
 				}
 			})
 		);
@@ -434,7 +440,7 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
 <div class="search-row">
   <input type="text" id="query" placeholder="Search all branches…" />
   <button id="regexBtn" title="Use regular expression">.*</button>
-  <button id="wsBtn" title="Include workspace files (slow on large repos)">WS</button>
+  <button id="wsBtn" title="Include workspace files (slow on large repos)" style="display: none;">WS</button>
   <button id="searchBtn">Search</button>
 </div>
 <div id="status" class="status"></div>
@@ -461,6 +467,21 @@ export class CrossBranchSearchPanel implements vscode.WebviewViewProvider, vscod
 
   function fileKey(branch, file) { return branch + '\x00' + file; }
   function matchKey(branch, file, lineNumber) { return branch + '\x00' + file + '\x00' + lineNumber; }
+
+  window.addEventListener('message', event => {
+    const msg = event.data;
+    if (msg.type === 'config') {
+      wsBtn.style.display = msg.showWorkspaceSearch ? '' : 'none';
+      if (!msg.showWorkspaceSearch) includeWorkspace = false;
+    } else if (msg.type === 'results') {
+      renderResults(msg.results);
+    } else if (msg.type === 'error') {
+      statusEl.innerHTML = '<span class="error">' + msg.message + '</span>';
+      resultsEl.innerHTML = '';
+    }
+  });
+
+  vscode.postMessage({ type: 'ready' });
 
   regexBtn.addEventListener('click', () => {
     useRegex = !useRegex;

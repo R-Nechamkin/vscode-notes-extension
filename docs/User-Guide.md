@@ -142,7 +142,7 @@ Full-text search across every branch in the shadow repo without switching branch
 
 - Type a query and press **Enter** or **Search**
 - Toggle **`.*`** for regex mode (case-insensitive)
-- Toggle **`WS`** to also search all `.md`/`.canvas` files in the project directory — results appear under a `_workspace` group. Off by default (can be slow on large codebases).
+- Toggle **`WS`** to also search all `.md`/`.canvas` files in the project directory — results appear under a `_workspace` group. Off by default (can be slow on large codebases). Only visible if `notes.panels.scope` is `"workspace"`.
 - Results grouped by **branch → file**; the current branch includes uncommitted and untracked files
 - **Global notes** (`~/.notes/_global/`) always appear under a `_global` group — they are never branch-scoped and always included
 - Click a branch or file header to collapse/expand its results

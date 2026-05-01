@@ -2,7 +2,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import * as vscode from "vscode";
-import { Notes } from "@notes/core";
+import { Notes, NoteURI } from "@notes/core";
 import { activateBranchWatcher } from "./features/branch-watcher";
 import { VaultScanner } from "./services/vault-scanner";
 import { activateCommands } from "./features/note-commands";
@@ -18,6 +18,7 @@ import { NotesWorkspaceSymbolProvider, NotesDocumentSymbolProvider } from "./fea
 import { activateMarkdownPreview } from "./features/preview/markdown-preview";
 
 export function activate(context: vscode.ExtensionContext) {
+	console.log("[Notes] Activating extension...");
 	const config = vscode.workspace.getConfiguration("notes");
 	let ctx = resolveWorkspaceContext(config);
 
@@ -48,13 +49,14 @@ export function activate(context: vscode.ExtensionContext) {
 	const mainVault = notes.vault;
 	const connectionsProvider = new ConnectionsProvider(notes.combinedVault);
 	const tagsProvider = new TagsProvider(notes.combinedVault);
-	const notesListProvider = new NotesListPanel(
-		mainVault,
-		globalDisplay === "merged" ? { secondary: { vault: notes.globalVault!, label: "Global Notes" } } : undefined
-	);
+	const notesListProvider = new NotesListPanel(mainVault, {
+		...(globalDisplay === "merged" ? { secondary: { vault: notes.globalVault!, label: "Global Notes" } } : {}),
+		onImport: srcPath => notes.globalVault?.delete(NoteURI.file(srcPath)),
+	});
 	const crossBranchSearchPanel = new CrossBranchSearchPanel(
 		() => notes,
-		() => ctx!.projectPath
+		() => ctx!.projectPath,
+		() => vscode.workspace.getConfiguration("notes").get<string>("panels.scope", "notes") === "workspace"
 	);
 
 	context.subscriptions.push(
@@ -73,7 +75,9 @@ export function activate(context: vscode.ExtensionContext) {
 	);
 
 	if (globalDisplay === "separate") {
-		const globalNotesProvider = new NotesListPanel(notes.globalVault!);
+		const globalNotesProvider = new NotesListPanel(notes.globalVault!, {
+			onImport: srcPath => notes.vault.delete(NoteURI.file(srcPath)),
+		});
 		context.subscriptions.push(
 			globalNotesProvider,
 			vscode.window.createTreeView("notes.globalNotesList", {
