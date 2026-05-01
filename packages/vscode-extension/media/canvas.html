@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src {{cspSource}}; script-src {{cspSource}};">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Canvas</title>
+<link rel="stylesheet" href="{{styleUri}}">
+</head>
+<body>
+<div id="container">
+  <div id="world">
+    <svg id="edges-svg">
+      <defs>
+        <marker id="arr" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <path d="M0,0 L0,6 L8,3 Z" fill="var(--vscode-editorLineNumber-foreground)"/>
+        </marker>
+      </defs>
+    </svg>
+    <svg id="edge-preview-svg">
+      <line id="prev-line" x1="0" y1="0" x2="0" y2="0" stroke="var(--vscode-focusBorder)" stroke-width="1.5" stroke-dasharray="5,3"/>
+    </svg>
+  </div>
+  <div id="empty"><h3>Empty Canvas</h3><p>Double-click to add a text card, or use the toolbar.</p></div>
+</div>
+<div id="toolbar">
+  <button id="btn-text">+ Text</button>
+  <button id="btn-note">+ Note</button>
+  <div class="sep"></div>
+  <button id="btn-reset">⟳ Reset</button>
+</div>
+<div id="zoom">100%</div>
+<script src="{{scriptUri}}"></script>
+</body>
+</html>

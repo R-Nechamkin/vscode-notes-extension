@@ -1,12 +1,13 @@
+import * as fs from "fs";
 import * as path from "path";
 import * as vscode from "vscode";
-import { NoteURI, IVault, parseCanvas } from "@notes/core";
+import { NoteURI, IVault, parseCanvas, WritableVault } from "@notes/core";
 import { buildCanvasWebviewHtml } from "./canvas-webview";
 
 export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 	static readonly viewType = "notes.canvasEditor";
 
-	static register(context: vscode.ExtensionContext, workspace: IVault): vscode.Disposable {
+	static register(context: vscode.ExtensionContext, workspace: WritableVault): vscode.Disposable {
 		const provider = new CanvasEditorProvider(context, workspace);
 		return vscode.window.registerCustomEditorProvider(CanvasEditorProvider.viewType, provider, {
 			webviewOptions: { retainContextWhenHidden: true },
@@ -16,7 +17,7 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 
 	constructor(
 		private readonly context: vscode.ExtensionContext,
-		private readonly workspace: IVault
+		private readonly workspace: WritableVault
 	) {}
 
 	async resolveCustomTextEditor(
@@ -24,8 +25,11 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 		webviewPanel: vscode.WebviewPanel,
 		_token: vscode.CancellationToken
 	): Promise<void> {
-		webviewPanel.webview.options = { enableScripts: true };
-		webviewPanel.webview.html = buildCanvasWebviewHtml();
+		webviewPanel.webview.options = {
+			enableScripts: true,
+			localResourceRoots: [vscode.Uri.joinPath(this.context.extensionUri, "media")],
+		};
+		webviewPanel.webview.html = buildCanvasWebviewHtml(webviewPanel.webview, this.context.extensionUri);
 
 		let isUpdatingFromWebview = false;
 
