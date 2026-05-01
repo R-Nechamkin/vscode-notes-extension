@@ -95,6 +95,16 @@
       {
         "command": "notes.insertMarkdownLink",
         "title": "Notes: Insert Markdown Link"
+      },
+      {
+        "command": "notes.moveToGlobal",
+        "title": "Make Global Note",
+        "icon": "$(globe)"
+      },
+      {
+        "command": "notes.moveToBranch",
+        "title": "Make Branch Note",
+        "icon": "$(git-branch)"
       }
     ],
     "menus": {
@@ -123,6 +133,16 @@
           "command": "notes.deleteNote",
           "when": "view == notes.notesList && viewItem == note",
           "group": "notes_delete@1"
+        },
+        {
+          "command": "notes.moveToGlobal",
+          "when": "view == notes.notesList && viewItem == note",
+          "group": "notes_move@1"
+        },
+        {
+          "command": "notes.moveToBranch",
+          "when": "view == notes.globalNotesList && viewItem == note",
+          "group": "notes_move@1"
         }
       ],
       "explorer/context": [
