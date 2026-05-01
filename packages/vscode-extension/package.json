@@ -111,27 +111,22 @@
       "view/item/context": [
         {
           "command": "notes.createNoteInFolder",
-          "when": "view == notes.notesList && viewItem == note",
-          "group": "notes_create@1"
-        },
-        {
-          "command": "notes.createNoteInFolder",
-          "when": "view == notes.notesList && viewItem == folder",
+          "when": "view == 'notes.notesList' && (viewItem == notes.note || viewItem == notes.folder || viewItem == notes.empty)",
           "group": "notes_create@1"
         },
         {
           "command": "notes.createFolder",
-          "when": "view == notes.notesList && viewItem == note",
+          "when": "view == 'notes.notesList' && (viewItem == notes.note || viewItem == notes.folder || viewItem == notes.empty)",
           "group": "notes_create@2"
         },
         {
-          "command": "notes.createFolder",
-          "when": "view == notes.notesList && viewItem == folder",
-          "group": "notes_create@2"
+          "command": "notes.createGlobalNote",
+          "when": "view == 'notes.globalNotesList' && (viewItem == notes.folder || viewItem == notes.empty)",
+          "group": "notes_create@1"
         },
         {
           "command": "notes.deleteNote",
-          "when": "view == notes.notesList && viewItem == note",
+          "when": "viewItem == notes.note",
           "group": "notes_delete@1"
         },
         {

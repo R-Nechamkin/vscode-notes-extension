@@ -7,7 +7,7 @@ import { CacheVault } from "./model/cache-vault";
 import { DiskVault } from "./model/disk-vault";
 import { ExtensionFilter, WritableVault } from "./interfaces/IVault";
 import { IResponse } from "./interfaces/IResponse";
-import { createNote } from "./note-utils/createNote";
+import { createNote, CreateNoteOptions } from "./note-utils/createNote";
 import { getDailyNote } from "./note-utils/dailyNote";
 import { deleteNote } from "./note-utils/deleteNote";
 import { getBestMatch } from "./note-utils/fuzzy-match";
@@ -32,6 +32,8 @@ import {
 } from "./notes-types";
 import { isNotNull } from "./utils/isNotNull";
 import { CombinedVault } from "./model/combined-vault";
+import { createAssetLink } from "./note-utils/createAssetLink";
+import { NoteURI } from "./model/uri";
 
 export interface ImportNoteResult {
 	ok: boolean;
@@ -94,30 +96,34 @@ export class Notes {
 
 	// --- Note file operations ---
 
-	createNote(title: string) {
-		return createNote(this.root, title);
+	createNote(title: string, options?: CreateNoteOptions) {
+		const result = createNote(this.root, title, options);
+
+		if (result.status === "success") {
+			this.getVaultForNote(result.data.filePath)?.loadFile(result.data.filePath);
+		}
+		return result;
 	}
 
-	createGlobalNote(title: string): string {
-		const globalDir = this.globalNotesPath;
-		fs.mkdirSync(globalDir, { recursive: true });
-
-		const slug = title
-			.toLowerCase()
-			.replace(/[^a-z0-9]+/g, "-")
-			.replace(/^-|-$/g, "");
-		const filePath = path.join(globalDir, `${slug}.md`);
-
-		if (!fs.existsSync(filePath)) {
-			const today = new Date().toISOString().slice(0, 10);
-			fs.writeFileSync(filePath, `---\ntitle: ${title}\ndate: ${today}\ntags: \n---\n`, "utf-8");
-		}
-
-		return filePath;
+	createGlobalNote(title: string, options?: CreateNoteOptions): IResponse<{ filePath: string }> {
+		return this.createNote(title, { global: true, dir: this.globalNotesPath, ...options });
 	}
 
 	getDailyNote(options?: DailyNoteOptions): string {
 		return getDailyNote(this.root, options);
+	}
+
+	addImage(notePath: string, imageData: Buffer): string {
+		const { markdown, filePath } = createAssetLink(notePath, imageData, { suffix: "png" });
+		this.getVaultForNote(filePath)?.loadFile(filePath);
+		return markdown;
+	}
+
+	getVaultForNote(filePath: string): WritableVault | undefined {
+		return this.vaults.find(vault => {
+			const rel = path.relative(path.resolve(vault.root), path.resolve(filePath));
+			return !rel.startsWith("..") && !path.isAbsolute(rel);
+		});
 	}
 
 	listNotes(options?: ListNotesOptions): IResponse<NoteSummary[]> {
@@ -169,8 +175,12 @@ export class Notes {
 		return getBestMatch(this.root, query);
 	}
 
-	deleteNote(filePath: string): void {
-		deleteNote(this.root, filePath);
+	deleteNote(filePath: string) {
+		const result = deleteNote(this.root, filePath);
+
+		this.getVaultForNote(filePath)?.delete(NoteURI.file(filePath));
+
+		return result;
 	}
 
 	async importNote(options: ImportNoteOptions) {

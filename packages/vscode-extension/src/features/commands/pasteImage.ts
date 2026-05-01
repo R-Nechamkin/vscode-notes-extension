@@ -10,8 +10,6 @@ export async function pasteImage(_getNotes: () => Notes) {
 	if (!editor) return;
 
 	const docPath = editor.document.uri.fsPath;
-	const noteDir = path.dirname(docPath);
-	const assetsDir = path.join(noteDir, "assets");
 
 	let imageData: Buffer | null;
 	try {
@@ -28,15 +26,8 @@ export async function pasteImage(_getNotes: () => Notes) {
 		return;
 	}
 
-	fs.mkdirSync(assetsDir, { recursive: true });
-
-	const timestamp = dayjs().format("YYYYMMDD-HHmmss");
-	const filename = `image-${timestamp}.png`;
-	const filePath = path.join(assetsDir, filename);
-	fs.writeFileSync(filePath, imageData);
-
-	const relPath = path.posix.join("assets", filename);
-	const markdown = `![](${relPath})`;
+	const notes = _getNotes();
+	const markdown = notes.addImage(docPath, imageData);
 
 	await editor.edit(editBuilder => {
 		editBuilder.replace(editor.selection, markdown);

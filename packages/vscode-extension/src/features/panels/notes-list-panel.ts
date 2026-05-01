@@ -135,19 +135,18 @@ class NotesItem extends vscode.TreeItem {
 	) {
 		super(label, collapsibleState);
 
+		this.contextValue = `notes.${kind === SECONDARY_FOLDER_KIND ? "folder" : kind}`;
+		this.iconPath = new vscode.ThemeIcon(kind);
+
 		if (kind === "empty") {
 			this.description = "(none)";
 			return;
 		}
 
 		if (kind === SECONDARY_FOLDER_KIND) {
-			this.contextValue = "folder";
 			this.iconPath = new vscode.ThemeIcon("globe");
 			return;
 		}
-
-		this.contextValue = kind;
-		this.iconPath = new vscode.ThemeIcon(kind);
 
 		if (kind === "folder" && resource) {
 			this.resourceUri = vscode.Uri.file(resource.uri.path);

@@ -3,6 +3,7 @@ import * as path from "path";
 import * as vscode from "vscode";
 import { Notes } from "@notes/core";
 import dayjs from "dayjs";
+import { showDocumentResult } from "./utils/showDocumentResult";
 
 export async function createFolder(getNotes: () => Notes, item?: { resourceUri?: vscode.Uri; contextValue?: string }) {
 	const notes = getNotes();
@@ -39,18 +40,6 @@ export async function createFolder(getNotes: () => Notes, item?: { resourceUri?:
 		);
 		return;
 	}
-
-	const noteSlug = noteTitle
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^-|-$/g, "");
-	const filePath = path.join(folderPath, `${noteSlug}.md`);
-
-	if (!fs.existsSync(filePath)) {
-		const today = dayjs().format("YYYY-MM-DD");
-		fs.writeFileSync(filePath, `---\ntitle: ${noteTitle}\ndate: ${today}\ntags: \n---\n`, "utf-8");
-	}
-
-	const doc = await vscode.workspace.openTextDocument(filePath);
-	await vscode.window.showTextDocument(doc);
+	const result = notes.createNote(noteTitle, { dir: folderPath });
+	await showDocumentResult(result);
 }

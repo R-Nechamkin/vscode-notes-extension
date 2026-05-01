@@ -2,7 +2,7 @@ import * as fs from "fs";
 import * as path from "path";
 import * as vscode from "vscode";
 import { Notes } from "@notes/core";
-import dayjs from "dayjs";
+import { showDocumentResult } from "./utils/showDocumentResult";
 
 export async function createNoteInFolder(
 	getNotes: () => Notes,
@@ -24,19 +24,9 @@ export async function createNoteInFolder(
 	});
 	if (!title) return;
 
-	const slug = title
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^-|-$/g, "");
-	const filePath = path.join(targetDir, `${slug}.md`);
-
-	if (!fs.existsSync(filePath)) {
-		const today = dayjs().format("YYYY-MM-DD");
-		const insertH1 = vscode.workspace.getConfiguration("notes").get<boolean>("newNote.insertH1Title", false);
-		const body = insertH1 ? `\n# ${title}\n` : "";
-		fs.writeFileSync(filePath, `---\ntitle: ${title}\ndate: ${today}\ntags: \n---\n${body}`, "utf-8");
-	}
-
-	const doc = await vscode.workspace.openTextDocument(filePath);
-	await vscode.window.showTextDocument(doc);
+	const result = notes.createNote(title, {
+		dir: targetDir,
+		insertH1Title: vscode.workspace.getConfiguration("notes").get<boolean>("newNote.insertH1Title", false),
+	});
+	await showDocumentResult(result);
 }
