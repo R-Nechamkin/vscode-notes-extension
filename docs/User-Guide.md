@@ -121,11 +121,15 @@ Lists every `#tag` across all indexed notes. Each tag is expandable to show note
 
 Browsable list of all notes in the shadow repo. Right-click → **Delete Note** to remove a note with confirmation.
 
+Drag a note from this panel and drop it onto the **Global Notes** panel to move it to `~/.notes/_global/`. You can also right-click any note and choose **Make Global Note**.
+
 When `notes.globalNotes.display` is `"merged"`, a collapsible **Global Notes** folder appears at the bottom of this panel.
 
 ### Global Notes
 
 Visible when `notes.globalNotes.display` is `"separate"` (default). Lists all files in `~/.notes/_global/` — not tied to any branch. Always visible regardless of which project branch is active. Click any note to open it. Creates the directory automatically when you create your first global note.
+
+Drag a note from this panel and drop it onto the **Notes** panel to move it into the shadow repo (current branch). You can also right-click any note and choose **Make Branch Note**.
 
 ### Workspace Files
 
@@ -264,3 +268,4 @@ Configure under **Settings → Notes Program** or in `settings.json`:
 | `notes.templates.directory` | `".notes/templates"` | Directory for note templates |
 | `notes.links.format` | `"wikilink"` | Default link format: `"wikilink"` (`[[…]]`) or `"markdown"` (`[…](…)`) |
 | `notes.globalNotes.display` | `"separate"` | `"separate"` = global notes in their own sidebar tab; `"merged"` = global notes as a folder inside the Notes tab |
+| `notes.newNote.insertH1Title` | `false` | When creating a new note, prepend an H1 heading with the note title after the frontmatter |

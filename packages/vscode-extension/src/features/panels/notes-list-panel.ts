@@ -1,11 +1,14 @@
+import * as fs from "fs";
 import * as path from "path";
 import * as vscode from "vscode";
-import { IVault, TResource, FileResource } from "@notes/core";
+import { WritableVault, TResource, FileResource } from "@notes/core";
+
+const NOTES_FILE_MIME = "application/vnd.notes.notes-file";
 
 const SECONDARY_FOLDER_KIND = "secondaryFolder" as const;
 
 interface SecondaryVaultOptions {
-	vault: IVault;
+	vault: WritableVault;
 	label: string;
 }
 
@@ -14,20 +17,25 @@ interface NotesListPanelOptions {
 }
 
 interface Secondary {
-	vault: IVault;
+	vault: WritableVault;
 	label: string;
 	unsubscribe: () => void;
 }
 
-export class NotesListPanel implements vscode.TreeDataProvider<NotesItem>, vscode.Disposable {
+export class NotesListPanel
+	implements vscode.TreeDataProvider<NotesItem>, vscode.TreeDragAndDropController<NotesItem>, vscode.Disposable
+{
 	private readonly onDidChangeTreeDataEmitter = new vscode.EventEmitter<NotesItem | undefined>();
 	readonly onDidChangeTreeData = this.onDidChangeTreeDataEmitter.event;
+
+	readonly dropMimeTypes = [NOTES_FILE_MIME];
+	readonly dragMimeTypes = [NOTES_FILE_MIME];
 
 	private readonly unsubscribePrimary: () => void;
 	private readonly secondary: Secondary | undefined;
 
 	constructor(
-		private readonly vault: IVault,
+		private readonly vault: WritableVault,
 		options?: NotesListPanelOptions
 	) {
 		this.unsubscribePrimary = vault.subscribe(() => this.refresh());
@@ -74,6 +82,48 @@ export class NotesListPanel implements vscode.TreeDataProvider<NotesItem>, vscod
 
 		return items;
 	}
+
+	handleDrag(source: NotesItem[], dataTransfer: vscode.DataTransfer, _token: vscode.CancellationToken): void {
+		const filePaths = source
+			.filter(item => item.kind === "note" && item.resource)
+			.map(item => (item.resource as FileResource).uri.path);
+		if (filePaths.length === 0) return;
+		dataTransfer.set(NOTES_FILE_MIME, new vscode.DataTransferItem(filePaths));
+	}
+
+	async handleDrop(
+		_target: NotesItem | undefined,
+		dataTransfer: vscode.DataTransfer,
+		_token: vscode.CancellationToken
+	): Promise<void> {
+		const transferItem = dataTransfer.get(NOTES_FILE_MIME);
+		if (!transferItem) return;
+
+		const filePaths: string[] = transferItem.value;
+		const destRoot = this.vault.root;
+		const moved: string[] = [];
+
+		for (const srcPath of filePaths) {
+			// Skip if already in this vault
+			if (srcPath.startsWith(path.normalize(destRoot) + path.sep) || srcPath === destRoot) continue;
+
+			const fileName = path.basename(srcPath);
+			const destPath = path.join(destRoot, fileName);
+
+			try {
+				fs.copyFileSync(srcPath, destPath);
+				fs.unlinkSync(srcPath);
+				moved.push(fileName);
+			} catch (err) {
+				vscode.window.showErrorMessage(`Notes: Failed to move "${fileName}": ${err}`);
+			}
+		}
+
+		if (moved.length > 0) {
+			const label = moved.length === 1 ? `"${moved[0]}"` : `${moved.length} notes`;
+			vscode.window.showInformationMessage(`Notes: Moved ${label} to vault.`);
+		}
+	}
 }
 
 class NotesItem extends vscode.TreeItem {
@@ -85,19 +135,18 @@ class NotesItem extends vscode.TreeItem {
 	) {
 		super(label, collapsibleState);
 
+		this.contextValue = `notes.${kind === SECONDARY_FOLDER_KIND ? "folder" : kind}`;
+		this.iconPath = new vscode.ThemeIcon(kind);
+
 		if (kind === "empty") {
 			this.description = "(none)";
 			return;
 		}
 
 		if (kind === SECONDARY_FOLDER_KIND) {
-			this.contextValue = "folder";
 			this.iconPath = new vscode.ThemeIcon("globe");
 			return;
 		}
-
-		this.contextValue = kind;
-		this.iconPath = new vscode.ThemeIcon(kind);
 
 		if (kind === "folder" && resource) {
 			this.resourceUri = vscode.Uri.file(resource.uri.path);

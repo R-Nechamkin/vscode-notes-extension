@@ -1,5 +1,7 @@
 import { Notes } from "@notes/core";
+import * as fs from "fs";
 import * as vscode from "vscode";
+import { showDocumentResult } from "./utils/showDocumentResult";
 
 export async function createNote(getNotes: () => Notes) {
 	const notes = getNotes();
@@ -9,14 +11,8 @@ export async function createNote(getNotes: () => Notes) {
 	});
 	if (!title) return;
 
-	const result = notes.createNote(title);
-	if (result.status === "error") {
-		vscode.window.showErrorMessage(result.message);
-		return;
-	}
-
-	vscode.window.showInformationMessage(result.message);
-
-	const doc = await vscode.workspace.openTextDocument(result.data.filePath);
-	await vscode.window.showTextDocument(doc);
+	const result = notes.createNote(title, {
+		insertH1Title: vscode.workspace.getConfiguration("notes").get<boolean>("newNote.insertH1Title", false),
+	});
+	await showDocumentResult(result);
 }

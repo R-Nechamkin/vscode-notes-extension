@@ -64,7 +64,11 @@ export function activate(context: vscode.ExtensionContext) {
 		crossBranchSearchPanel,
 		vscode.window.registerTreeDataProvider("notes.connections", connectionsProvider),
 		vscode.window.registerTreeDataProvider("notes.tags", tagsProvider),
-		vscode.window.createTreeView("notes.notesList", { treeDataProvider: notesListProvider, canSelectMany: true }),
+		vscode.window.createTreeView("notes.notesList", {
+			treeDataProvider: notesListProvider,
+			canSelectMany: true,
+			dragAndDropController: notesListProvider,
+		}),
 		vscode.window.registerWebviewViewProvider(CrossBranchSearchPanel.viewId, crossBranchSearchPanel)
 	);
 
@@ -72,7 +76,11 @@ export function activate(context: vscode.ExtensionContext) {
 		const globalNotesProvider = new NotesListPanel(notes.globalVault!);
 		context.subscriptions.push(
 			globalNotesProvider,
-			vscode.window.registerTreeDataProvider("notes.globalNotesList", globalNotesProvider)
+			vscode.window.createTreeView("notes.globalNotesList", {
+				treeDataProvider: globalNotesProvider,
+				canSelectMany: true,
+				dragAndDropController: globalNotesProvider,
+			})
 		);
 	}
 

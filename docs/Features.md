@@ -35,6 +35,20 @@
 | `notes.showGraph` | Open the note connection graph webview |
 | `notes.syncBranch` | Manually sync the notes branch to the current project branch |
 | `notes.connections.focus` | Focus the Connections panel in the Notes Explorer |
+| `notes.createNoteInFolder` | Create a new note inside the folder of the right-clicked tree item |
+| `notes.createFolder` | Create a subfolder (and an initial note) inside the right-clicked tree item |
+| `notes.pasteImage` | Save clipboard PNG to `assets/` next to the current note and insert `![]()` (`Ctrl+Alt+V`) |
+| `notes.insertMarkdownLink` | Insert a `[label](url)` markdown link snippet at cursor; wraps selection as label (`Ctrl+K`) |
+
+### Keybindings
+
+| Key | Command | Context |
+|-----|---------|---------|
+| `Alt+D` | `notes.openDailyNote` | Global |
+| `Ctrl+K` | `notes.insertMarkdownLink` | Markdown editor focused |
+| `Ctrl+Alt+V` | `notes.pasteImage` | Markdown editor focused |
+
+> **Note:** `Ctrl+K` overrides VS Code's built-in chord prefix in markdown files. If you need Ctrl+K chords (e.g. `Ctrl+K V` for preview), rebind `notes.insertMarkdownLink` in your keybindings.
 
 ### Settings
 
@@ -54,6 +68,7 @@
 | `notes.templates.directory` | `".notes/templates"` | Directory for note templates |
 | `notes.links.format` | `"wikilink"` | Default link format for new links (`wikilink` or `markdown`) |
 | `notes.globalNotes.display` | `"separate"` | `"separate"` = global notes in their own **Global Notes** tab; `"merged"` = global notes as a folder inside the main Notes tab |
+| `notes.newNote.insertH1Title` | `false` | When creating a new note, prepend an H1 heading with the note title after the frontmatter |
 
 ### Panels
 
@@ -80,12 +95,19 @@ Shows all tags found across indexed notes, sorted by frequency.
 Alphabetical list of all indexed notes.
 
 - Click any note to open it
+- **Right-click a note or folder → New Note Here** — prompt for a title and create a note inside that folder
+- **Right-click a note or folder → New Folder Here** — prompt for a folder name, then a first note title (empty folders don't appear in the tree)
 - **Right-click → Delete Note** — permanently deletes the file (confirms before deleting)
+- **Right-click → Make Global Note** — moves the note to `~/.notes/_global/`
+- **Drag a note** from this panel and **drop it onto the Global Notes panel** to move it to `~/.notes/_global/`
 - When `notes.globalNotes.display` is `"merged"`, a collapsible **Global Notes** folder appears at the bottom showing all notes from `~/.notes/_global/`
 
 #### Global Notes (`notes.globalNotesList`)
 
 Visible when `notes.globalNotes.display` is `"separate"` (default). Lists all notes in `~/.notes/_global/` — not tied to any branch, always present regardless of the current project branch. Click any note to open it.
+
+- **Drag a note** from this panel and **drop it onto the Notes panel** to move it into the shadow repo (current branch)
+- **Right-click → Make Branch Note** — moves the note into the current branch's shadow repo
 
 #### Workspace Files (`notes.workspaceFiles`)
 

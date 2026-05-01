@@ -77,14 +77,67 @@
         "command": "notes.deleteNote",
         "title": "Delete Note",
         "icon": "$(trash)"
+      },
+      {
+        "command": "notes.createNoteInFolder",
+        "title": "New Note Here",
+        "icon": "$(new-file)"
+      },
+      {
+        "command": "notes.createFolder",
+        "title": "New Folder Here",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "notes.pasteImage",
+        "title": "Notes: Paste Image from Clipboard"
+      },
+      {
+        "command": "notes.insertMarkdownLink",
+        "title": "Notes: Insert Markdown Link"
+      },
+      {
+        "command": "notes.moveToGlobal",
+        "title": "Make Global Note",
+        "icon": "$(globe)"
+      },
+      {
+        "command": "notes.moveToBranch",
+        "title": "Make Branch Note",
+        "icon": "$(git-branch)"
       }
     ],
     "menus": {
       "view/item/context": [
         {
+          "command": "notes.createNoteInFolder",
+          "when": "view == 'notes.notesList' && (viewItem == notes.note || viewItem == notes.folder || viewItem == notes.empty)",
+          "group": "notes_create@1"
+        },
+        {
+          "command": "notes.createFolder",
+          "when": "view == 'notes.notesList' && (viewItem == notes.note || viewItem == notes.folder || viewItem == notes.empty)",
+          "group": "notes_create@2"
+        },
+        {
+          "command": "notes.createGlobalNote",
+          "when": "view == 'notes.globalNotesList' && (viewItem == notes.folder || viewItem == notes.empty)",
+          "group": "notes_create@1"
+        },
+        {
           "command": "notes.deleteNote",
+          "when": "viewItem == notes.note",
+          "group": "notes_delete@1"
+        },
+        {
+          "command": "notes.moveToGlobal",
           "when": "view == notes.notesList && viewItem == note",
-          "group": "notes@1"
+          "group": "notes_move@1"
+        },
+        {
+          "command": "notes.moveToBranch",
+          "when": "view == notes.globalNotesList && viewItem == note",
+          "group": "notes_move@1"
         }
       ],
       "explorer/context": [
@@ -231,6 +284,11 @@
             "Show global notes inside the main Notes tab as a 'Global Notes' folder"
           ],
           "description": "Controls how global notes appear in the sidebar"
+        },
+        "notes.newNote.insertH1Title": {
+          "type": "boolean",
+          "default": false,
+          "description": "When creating a new note, prepend an H1 heading with the note title after the frontmatter"
         }
       }
     },
@@ -238,6 +296,16 @@
       {
         "command": "notes.openDailyNote",
         "key": "alt+d"
+      },
+      {
+        "command": "notes.insertMarkdownLink",
+        "key": "ctrl+k",
+        "when": "editorTextFocus && editorLangId == markdown"
+      },
+      {
+        "command": "notes.pasteImage",
+        "key": "ctrl+alt+v",
+        "when": "editorTextFocus && editorLangId == markdown"
       }
     ]
   },

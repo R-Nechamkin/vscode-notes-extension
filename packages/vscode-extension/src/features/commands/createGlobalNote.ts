@@ -1,5 +1,7 @@
 import { Notes } from "@notes/core";
+import * as fs from "fs";
 import * as vscode from "vscode";
+import { showDocumentResult } from "./utils/showDocumentResult";
 
 export async function createGlobalNote(getNotes: () => Notes) {
 	const notes = getNotes();
@@ -9,9 +11,8 @@ export async function createGlobalNote(getNotes: () => Notes) {
 	});
 	if (!title) return;
 
-	const filePath = notes.createGlobalNote(title);
-	vscode.window.showInformationMessage(`Global note created: ${filePath}`);
-
-	const doc = await vscode.workspace.openTextDocument(filePath);
-	await vscode.window.showTextDocument(doc);
+	const result = notes.createGlobalNote(title, {
+		insertH1Title: vscode.workspace.getConfiguration("notes").get<boolean>("newNote.insertH1Title", false),
+	});
+	await showDocumentResult(result);
 }

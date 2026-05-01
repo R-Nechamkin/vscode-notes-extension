@@ -14,6 +14,12 @@ import { canvasExplode } from "./commands/canvasExplode";
 import { canvasCollect } from "./commands/canvasCollect";
 import { commit } from "./commands/commit";
 import { deleteNote } from "./commands/deleteNote";
+import { createNoteInFolder } from "./commands/createNoteInFolder";
+import { createFolder } from "./commands/createFolder";
+import { pasteImage } from "./commands/pasteImage";
+import { insertMarkdownLink } from "./commands/insertMarkdownLink";
+import { moveToGlobal } from "./commands/moveToGlobal";
+import { moveToBranch } from "./commands/moveToBranch";
 
 export function activateCommands(context: vscode.ExtensionContext, getNotes: () => Notes): void {
 	const registerCommand = (command: string, callback: (getNotes: () => Notes, ...args: any[]) => void) => {
@@ -32,4 +38,10 @@ export function activateCommands(context: vscode.ExtensionContext, getNotes: () 
 	registerCommand("canvasCollect", canvasCollect);
 	registerCommand("commit", commit);
 	registerCommand("deleteNote", deleteNote);
+	registerCommand("createNoteInFolder", createNoteInFolder);
+	registerCommand("createFolder", createFolder);
+	registerCommand("pasteImage", pasteImage);
+	registerCommand("insertMarkdownLink", insertMarkdownLink);
+	registerCommand("moveToGlobal", moveToGlobal);
+	registerCommand("moveToBranch", moveToBranch);
 }
