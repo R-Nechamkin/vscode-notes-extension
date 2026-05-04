@@ -101,6 +101,7 @@ Open the Command Palette (`Ctrl+Shift+P`) and search `Notes`:
 | `Notes: Delete Note` | — | Delete a note with confirmation (closes open editor tabs for it) |
 | `Notes: Focus Connections Panel` | — | Bring the Connections panel into view |
 | `Notes: Clean Up Orphaned Images` | — | Scan the `images/` folder and delete any images not referenced in any note (shows a confirmation dialog before deleting) |
+| _(auto)_ | Any image file (png/jpg/jpeg/gif/webp/svg) dropped or copied into the notes root outside `images/` is automatically moved into `images/` and open-editor references are updated |
 
 **Canvas Explode** and **Canvas Collect** are also available via right-click in the Explorer (on `.canvas` and `.md` files respectively).
 

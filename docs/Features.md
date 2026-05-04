@@ -39,6 +39,7 @@
 | `notes.createNoteInFolder` | Create a new note inside the folder of the right-clicked tree item |
 | `notes.createFolder` | Create a subfolder (and an initial note) inside the right-clicked tree item |
 | `notes.pasteImage` | Save clipboard PNG to `images/` at the notes root and insert `![]()` (`Ctrl+Alt+V`) |
+| _(auto)_ | Any image file (png/jpg/jpeg/gif/webp/svg) added anywhere in the notes root outside `images/` is automatically moved into `images/` and open-editor references are updated |
 | `notes.insertMarkdownLink` | Insert a `[label](url)` markdown link snippet at cursor; wraps selection as label (`Ctrl+K`) |
 | `notes.cleanupOrphanedImages` | Delete images in `images/` that are no longer referenced in any note (shows a confirmation dialog) |
 
