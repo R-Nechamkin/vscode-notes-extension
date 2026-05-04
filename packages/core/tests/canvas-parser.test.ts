@@ -14,7 +14,7 @@ describe("parseCanvas", () => {
 		expect(targets).toContain("target");
 	});
 
-	it("returns resource with wikilink embed from file node", () => {
+	it("returns resource with wikilink embed from file node (same directory)", () => {
 		const canvas: CanvasDocument = {
 			nodes: [{ id: "2", type: "file", file: "note.md", x: 0, y: 0, width: 100, height: 50 }],
 		};
@@ -22,7 +22,29 @@ describe("parseCanvas", () => {
 		expect(resource.links).toHaveLength(1);
 		expect(resource.links[0].type).toBe("wikilink");
 		expect(resource.links[0].isEmbed).toBe(true);
-		expect(resource.links[0].target.title).toBe("note");
+		expect(resource.links[0].target.uri?.path).toBe("/test/note.md");
+	});
+
+	it("resolves file node with subdirectory path to absolute URI", () => {
+		const canvas: CanvasDocument = {
+			nodes: [{ id: "3", type: "file", file: "subdir/my-note.md", x: 0, y: 0, width: 100, height: 50 }],
+		};
+		const resource = parseCanvas(uri, canvas);
+		expect(resource.links).toHaveLength(1);
+		expect(resource.links[0].target.uri?.path).toBe("/test/subdir/my-note.md");
+	});
+
+	it("resolves multiple file nodes independently", () => {
+		const canvas: CanvasDocument = {
+			nodes: [
+				{ id: "4", type: "file", file: "diff/a.md", x: 0, y: 0, width: 100, height: 50 },
+				{ id: "5", type: "file", file: "diff/b.md", x: 200, y: 0, width: 100, height: 50 },
+			],
+		};
+		const resource = parseCanvas(uri, canvas);
+		expect(resource.links).toHaveLength(2);
+		expect(resource.links[0].target.uri?.path).toBe("/test/diff/a.md");
+		expect(resource.links[1].target.uri?.path).toBe("/test/diff/b.md");
 	});
 
 	it("returns resource with no links for empty nodes array", () => {

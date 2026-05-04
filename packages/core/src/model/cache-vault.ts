@@ -62,9 +62,14 @@ export class CacheVault extends WritableVault {
 			this.removeFromBacklinkIndex(old);
 		}
 		this.resources.set(resource.uri.path, resource);
-		this.addToBacklinkIndex(resource);
 		if (emitChange) {
+			// Full rebuild so that existing resources linking TO this new resource are indexed.
+			this.rebuildBacklinkIndex();
 			this.notifyListeners();
+		} else {
+			// Bulk load path: fast per-item forward indexing; caller is responsible for
+			// calling rebuildBacklinkIndex() once all files are loaded.
+			this.addToBacklinkIndex(resource);
 		}
 	}
 

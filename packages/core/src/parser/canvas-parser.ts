@@ -16,12 +16,12 @@ export function parseCanvas(uri: NoteURI, canvas: CanvasDocument): FileResource 
 		if (node.type === "text" && node.text) {
 			extractLinksFromText(node.text, links, uri);
 		} else if (node.type === "file" && node.file) {
-			// Treat embedded file nodes as wikilink-style links
-			const targetTitle = node.file.replace(/\.md$/, "");
+			// Treat embedded file nodes as wikilink-style links.
+			// node.file is vault-root-relative, so resolve it against the canvas URI.
 			links.push({
 				type: "wikilink",
 				rawText: `![[${node.file}]]`,
-				target: { title: targetTitle },
+				target: { uri: uri.resolve(node.file) },
 				isEmbed: true,
 			});
 		}
