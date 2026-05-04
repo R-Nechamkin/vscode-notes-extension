@@ -4,6 +4,7 @@ import { NoteURI } from "./uri";
 import { FileResource } from "./resource";
 import { findNoteFiles } from "../find-note-files";
 import { parseMarkdown } from "../parser/markdown-parser";
+import { parseCanvas } from "../parser/canvas-parser";
 
 export class DiskVault extends WritableVault {
 	// --- Mutations (no-ops) ---
@@ -22,15 +23,20 @@ export class DiskVault extends WritableVault {
 	// --- Queries ---
 	list(): FileResource[] {
 		const files = findNoteFiles(this.root, this.extensionFilter);
-		return files.map(filePath => {
-			const content = fs.readFileSync(filePath, "utf-8");
-			return parseMarkdown(NoteURI.file(filePath), content);
-		});
+		return files.map(filePath => this.parseFile(filePath));
 	}
 
 	get(uri: NoteURI): FileResource | undefined {
 		if (!fs.existsSync(uri.path)) return undefined;
-		const content = fs.readFileSync(uri.path, "utf-8");
+		return this.parseFile(uri.path);
+	}
+
+	private parseFile(filePath: string): FileResource {
+		const uri = NoteURI.file(filePath);
+		const content = fs.readFileSync(filePath, "utf-8");
+		if (filePath.endsWith(".canvas")) {
+			return parseCanvas(uri, JSON.parse(content));
+		}
 		return parseMarkdown(uri, content);
 	}
 

@@ -1,8 +1,9 @@
 import * as fs from "fs";
 import * as path from "path";
-import { IVault } from "../src/interfaces/IVault";
+import { IVault, WritableVault } from "../src/interfaces/IVault";
 import { NoteURI } from "../src/model/uri";
 import { parseMarkdown } from "../src/parser/markdown-parser";
+import { parseCanvas } from "../src/parser/canvas-parser";
 
 export interface VaultTestContext {
 	vault: IVault;
@@ -151,5 +152,83 @@ export function createCacheNote(vault: IVault, tmpDir: string, name: string, con
 	const filePath = path.join(tmpDir, name);
 	fs.writeFileSync(filePath, content);
 	const resource = parseMarkdown(NoteURI.file(filePath), content);
-	vault.set(resource);
+	(vault as WritableVault).set(resource);
+}
+
+export function createDiskCanvasNote(_vault: IVault, tmpDir: string, name: string, json: object) {
+	fs.writeFileSync(path.join(tmpDir, name), JSON.stringify(json));
+}
+
+export function createCacheCanvasNote(vault: IVault, tmpDir: string, name: string, json: object) {
+	const filePath = path.join(tmpDir, name);
+	fs.writeFileSync(filePath, JSON.stringify(json));
+	const resource = parseCanvas(NoteURI.file(filePath), json as any);
+	(vault as WritableVault).set(resource);
+}
+
+export function runCanvasVaultTests(
+	name: string,
+	setup: (tmpDir: string) => IVault | Promise<IVault>,
+	createMarkdown: (vault: IVault, tmpDir: string, name: string, content: string) => void,
+	createCanvas: (vault: IVault, tmpDir: string, name: string, json: object) => void
+) {
+	describe(name + " (canvas)", () => {
+		let tmpDir: string;
+		let vault: IVault;
+
+		beforeEach(async () => {
+			const os = await import("os");
+			tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "notes-canvas-test-"));
+			vault = await setup(tmpDir);
+		});
+
+		afterEach(() => {
+			fs.rmSync(tmpDir, { recursive: true, force: true });
+		});
+
+		it("getLinks() returns connections from canvas file nodes to markdown files", () => {
+			createMarkdown(vault, tmpDir, "note-a.md", "# Note A");
+			createCanvas(vault, tmpDir, "diagram.canvas", {
+				nodes: [{ id: "1", type: "file", file: "note-a.md", x: 0, y: 0, width: 100, height: 50 }],
+			});
+
+			const canvasUri = NoteURI.file(path.join(tmpDir, "diagram.canvas"));
+			const noteUri = NoteURI.file(path.join(tmpDir, "note-a.md"));
+
+			const links = vault.getLinks(canvasUri);
+			expect(links).toHaveLength(1);
+			expect(links[0].source.path).toBe(canvasUri.path);
+			expect(links[0].target.path).toBe(noteUri.path);
+		});
+
+		it("getBacklinks() returns canvas as backlink of embedded markdown file", () => {
+			createMarkdown(vault, tmpDir, "note-a.md", "# Note A");
+			createCanvas(vault, tmpDir, "diagram.canvas", {
+				nodes: [{ id: "1", type: "file", file: "note-a.md", x: 0, y: 0, width: 100, height: 50 }],
+			});
+
+			const canvasUri = NoteURI.file(path.join(tmpDir, "diagram.canvas"));
+			const noteUri = NoteURI.file(path.join(tmpDir, "note-a.md"));
+
+			const backlinks = vault.getBacklinks(noteUri);
+			expect(backlinks).toHaveLength(1);
+			expect(backlinks[0].source.path).toBe(canvasUri.path);
+			expect(backlinks[0].target.path).toBe(noteUri.path);
+		});
+
+		it("getLinks() resolves file nodes in subdirectories", () => {
+			fs.mkdirSync(path.join(tmpDir, "sub"));
+			createMarkdown(vault, tmpDir, "sub/note-b.md", "# Note B");
+			createCanvas(vault, tmpDir, "diagram.canvas", {
+				nodes: [{ id: "1", type: "file", file: "sub/note-b.md", x: 0, y: 0, width: 100, height: 50 }],
+			});
+
+			const canvasUri = NoteURI.file(path.join(tmpDir, "diagram.canvas"));
+			const noteUri = NoteURI.file(path.join(tmpDir, "sub/note-b.md"));
+
+			const links = vault.getLinks(canvasUri);
+			expect(links).toHaveLength(1);
+			expect(links[0].target.path).toBe(noteUri.path);
+		});
+	});
 }

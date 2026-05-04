@@ -240,18 +240,26 @@
         },
         "notes.files.include": {
           "type": "array",
-          "default": ["**/*.md"],
+          "default": [
+            "**/*.md"
+          ],
           "description": "Glob patterns for files to include as notes"
         },
         "notes.files.exclude": {
           "type": "array",
-          "default": ["**/node_modules/**", "**/.git/**"],
+          "default": [
+            "**/node_modules/**",
+            "**/.git/**"
+          ],
           "description": "Glob patterns for files to exclude"
         },
         "notes.panels.scope": {
           "type": "string",
           "default": "notes",
-          "enum": ["notes", "workspace"],
+          "enum": [
+            "notes",
+            "workspace"
+          ],
           "description": "Controls whether notes panels index only the shadow notes repo or markdown files across every workspace folder"
         },
         "notes.dailyNote.directory": {
@@ -272,13 +280,19 @@
         "notes.links.format": {
           "type": "string",
           "default": "wikilink",
-          "enum": ["wikilink", "markdown"],
+          "enum": [
+            "wikilink",
+            "markdown"
+          ],
           "description": "Default link format for new links"
         },
         "notes.globalNotes.display": {
           "type": "string",
           "default": "separate",
-          "enum": ["separate", "merged"],
+          "enum": [
+            "separate",
+            "merged"
+          ],
           "enumDescriptions": [
             "Show global notes in a dedicated 'Global Notes' tab in the sidebar",
             "Show global notes inside the main Notes tab as a 'Global Notes' folder"
@@ -322,16 +336,18 @@
     "vscode:prepublish": "yarn clean && yarn build"
   },
   "devDependencies": {
+    "@types/markdown-it": "^14.1.2",
     "@types/node": "^22.0.0",
     "@types/vscode": "^1.110.0",
-    "typescript": "^5.7.0",
-    "vitest": "^3.0.0",
     "@vscode/vsce": "^3.0.0",
-    "oxlint": "^0.16.0"
+    "oxlint": "^0.16.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
   },
   "dependencies": {
     "@notes/core": "*",
     "dayjs": "^1.11.0",
+    "markdown-it": "^14.1.1",
     "yaml": "^2.7.0"
   }
 }

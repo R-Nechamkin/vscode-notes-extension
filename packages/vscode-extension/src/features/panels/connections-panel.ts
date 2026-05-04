@@ -17,6 +17,14 @@ export class ConnectionsProvider implements vscode.TreeDataProvider<ConnectionIt
 			})
 		);
 
+		// Canvas files open in a custom editor — activeTextEditor is undefined for them,
+		// so also refresh when the active tab changes.
+		this.disposables.push(
+			vscode.window.tabGroups.onDidChangeTabs(() => {
+				this.refresh();
+			})
+		);
+
 		this.disposables.push({
 			dispose: this.vault.subscribe(() => {
 				this.refresh();
@@ -41,7 +49,19 @@ export class ConnectionsProvider implements vscode.TreeDataProvider<ConnectionIt
 		if (element) return [];
 
 		const editor = vscode.window.activeTextEditor;
-		if (!editor) {
+		let fsPath: string | undefined = editor?.document.uri.fsPath;
+
+		if (!fsPath) {
+			// No text editor active — check if a custom editor tab (e.g. canvas) is active
+			const activeTab = vscode.window.tabGroups.activeTabGroup?.activeTab;
+			if (activeTab?.input instanceof vscode.TabInputCustom) {
+				fsPath = activeTab.input.uri.fsPath;
+			} else if (activeTab?.input instanceof vscode.TabInputText) {
+				fsPath = activeTab.input.uri.fsPath;
+			}
+		}
+
+		if (!fsPath) {
 			return [
 				new ConnectionItem(
 					"Open a markdown note to inspect connections",
@@ -51,7 +71,7 @@ export class ConnectionsProvider implements vscode.TreeDataProvider<ConnectionIt
 			];
 		}
 
-		const uri = NoteURI.file(editor.document.uri.fsPath);
+		const uri = NoteURI.file(fsPath);
 		const resource = this.vault.get(uri);
 		if (!resource) {
 			return [
