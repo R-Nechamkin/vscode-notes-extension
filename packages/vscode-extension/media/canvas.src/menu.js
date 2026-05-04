@@ -21,8 +21,34 @@ export function showBgMenu(sx, sy, ex, ey) {
   closeMenu();
   const cp = scr2can(ex, ey);
   const m = mkMenu(sx, sy);
-  addMI(m, 'Add Text Card', () => addText(cp.x + 150, cp.y + 60));
-  addMI(m, 'Add Note Link\u2026', () => vsc.postMessage({ type: 'pickNote', x: cp.x + 150, y: cp.y + 60 }));
+  addMI(m, 'Add Text Card', () => showAddTextMenu(sx, sy, cp.x + 150, cp.y + 60));
+  addMI(m, 'Add Note Link…', () => vsc.postMessage({ type: 'pickNote', x: cp.x + 150, y: cp.y + 60 }));
+  document.body.appendChild(m);
+  document.addEventListener('mousedown', closeMenu, { once: true });
+}
+
+export function showAddTextMenu(sx, sy, cx, cy) {
+  closeMenu();
+  const m = mkMenu(sx, sy);
+  addMI(m, 'Plain Text', () => addText(cx, cy, 'text'));
+  addMI(m, 'Markdown', () => addText(cx, cy, 'markdown'));
+  document.body.appendChild(m);
+  document.addEventListener('mousedown', closeMenu, { once: true });
+}
+
+export function showLangMenu(id, sx, sy) {
+  closeMenu();
+  const m = mkMenu(sx, sy);
+  const langs = [['Plain Text', 'text'], ['Markdown', 'markdown']];
+  for (const [label, lang] of langs) {
+    addMI(m, label, () => {
+      const n = state.doc.nodes.find(x => x.id === id);
+      if (!n) return;
+      n.language = lang;
+      delete state.renderedTextContents[id];
+      render(); emit();
+    });
+  }
   document.body.appendChild(m);
   document.addEventListener('mousedown', closeMenu, { once: true });
 }
@@ -51,6 +77,7 @@ function mkMenu(sx, sy) {
 
 function addMI(m, label, fn) {
   const i = document.createElement('div'); i.className = 'menu-item'; i.textContent = label;
+  i.addEventListener('mousedown', e => e.stopPropagation());
   i.addEventListener('click', () => { closeMenu(); fn(); });
   m.appendChild(i);
 }

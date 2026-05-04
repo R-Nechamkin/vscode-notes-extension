@@ -5,8 +5,8 @@ import { emit } from './emit.js';
 import { selectNode } from './selection.js';
 import { startEdit } from './interactions.js';
 
-export function addText(x, y) {
-  const n = { id: uid(), type: 'text', x: Math.round(x - 150), y: Math.round(y - 60), width: 300, height: 120, text: '' };
+export function addText(x, y, lang = 'text') {
+  const n = { id: uid(), type: 'text', x: Math.round(x - 150), y: Math.round(y - 60), width: 300, height: 120, text: '', language: lang };
   state.doc.nodes.push(n); render(); emit();
   setTimeout(() => startEdit(n.id), 30);
   selectNode(n.id, true);

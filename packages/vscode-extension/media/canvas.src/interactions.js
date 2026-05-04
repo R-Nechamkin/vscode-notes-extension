@@ -41,6 +41,12 @@ export function startEdit(id) {
     body.textContent = state.fileContents[n.file];
     requestAnimationFrame(() => { body.scrollTop = savedScroll; });
   }
+  // For markdown text nodes, swap rendered HTML back to raw text for editing
+  if (n && n.type === 'text' && n.language === 'markdown') {
+    const savedScroll = body.scrollTop;
+    body.textContent = n.text || '';
+    requestAnimationFrame(() => { body.scrollTop = savedScroll; });
+  }
   body.contentEditable = 'true';
   body.focus();
   const r = document.createRange(); r.selectNodeContents(body); r.collapse(false);
@@ -59,7 +65,13 @@ export function stopEdit(id) {
   if (!body) return;
   const txt = body.innerText || '';
   const n = state.doc.nodes.find(x => x.id === id);
-  if (n && n.type === 'text' && n.text !== txt) { n.text = txt; emit(); }
+  if (n && n.type === 'text') {
+    if (n.text !== txt) {
+      n.text = txt;
+      if (n.language === 'markdown') delete state.renderedTextContents[n.id];
+      emit();
+    }
+  }
   if (n && n.type === 'file' && state.fileContents[n.file] !== txt) {
     state.fileContents[n.file] = txt;
     vsc.postMessage({ type: 'updateFileContent', file: n.file, content: txt });

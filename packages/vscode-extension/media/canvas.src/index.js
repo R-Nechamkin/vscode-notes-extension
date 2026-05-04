@@ -2,8 +2,8 @@ import { state, vsc, container, world, prevLine } from './state.js';
 import { scr2can, applyT, clamp } from './utils.js';
 import { render, renderEdges } from './render.js';
 import { deselAll } from './selection.js';
-import { addText, addNoteNode, addEdge, delSelected } from './crud.js';
-import { showNodeMenu, showBgMenu } from './menu.js';
+import { addNoteNode, addEdge, delSelected } from './crud.js';
+import { showNodeMenu, showBgMenu, showAddTextMenu } from './menu.js';
 import { emit } from './emit.js';
 
 // ---- events ----
@@ -81,7 +81,7 @@ container.addEventListener('wheel', e => {
 container.addEventListener('dblclick', e => {
   if (e.target === container || e.target === world || (e.target.id && ['container', 'world', 'edges-svg'].includes(e.target.id))) {
     const cp = scr2can(e.clientX, e.clientY);
-    addText(cp.x + 150, cp.y + 60);
+    showAddTextMenu(e.clientX, e.clientY, cp.x + 150, cp.y + 60);
   }
 });
 
@@ -102,7 +102,7 @@ container.addEventListener('contextmenu', e => {
 document.getElementById('btn-text').addEventListener('click', () => {
   const r = container.getBoundingClientRect();
   const cp = scr2can(r.left + r.width / 2, r.top + r.height / 2);
-  addText(cp.x + 150, cp.y + 60);
+  showAddTextMenu(r.left + r.width / 2, r.top + r.height / 2, cp.x + 150, cp.y + 60);
 });
 document.getElementById('btn-note').addEventListener('click', () => {
   const r = container.getBoundingClientRect();
@@ -122,6 +122,7 @@ window.addEventListener('message', ev => {
     if (!state.doc.edges) state.doc.edges = [];
     state.fileContents = msg.fileContents || {};
     state.renderedContents = msg.renderedContents || {};
+    state.renderedTextContents = msg.renderedTextContents || {};
     render(); applyT();
   } else if (msg.type === 'fileContentRendered') {
     state.renderedContents[msg.file] = msg.rendered;

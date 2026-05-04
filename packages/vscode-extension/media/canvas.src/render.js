@@ -3,6 +3,7 @@ import { esc, resolveColor, svgEl, portPos, autoSide, bezier } from './utils.js'
 import { selectNode } from './selection.js';
 import { startDrag, startResize, startConnect, startEdit, stopEdit } from './interactions.js';
 import { deleteNode, deleteEdge } from './crud.js';
+import { showLangMenu } from './menu.js';
 
 export function render() {
   renderNodes();
@@ -32,6 +33,11 @@ export function mkNode(n) {
 
   const typeEl = document.createElement('span');
   typeEl.className = 'node-type';
+  const langEl = document.createElement('span');
+  langEl.className = 'node-lang';
+  langEl.style.display = 'none';
+  langEl.addEventListener('mousedown', e => e.stopPropagation());
+  langEl.addEventListener('click', e => { e.stopPropagation(); showLangMenu(n.id, e.clientX, e.clientY); });
   const titleEl = document.createElement('span');
   titleEl.className = 'node-title';
   const editBtn = document.createElement('button');
@@ -47,7 +53,7 @@ export function mkNode(n) {
   del.title = 'Delete';
   del.addEventListener('click', e => { e.stopPropagation(); deleteNode(n.id); });
 
-  hdr.append(typeEl, titleEl, editBtn, del);
+  hdr.append(typeEl, langEl, titleEl, editBtn, del);
 
   const body = document.createElement('div');
   body.className = 'node-body';
@@ -135,12 +141,26 @@ export function updNode(el, n) {
   const titleEl = el.querySelector('.node-title');
   const body = el.querySelector('.node-body');
 
+  const langEl = el.querySelector('.node-lang');
+
   if (n.type === 'text') {
     typeEl.textContent = '\u00b6';
     titleEl.textContent = n.text ? n.text.split('\n')[0].slice(0, 40) : 'Text';
     titleEl.style.cursor = ''; titleEl.title = '';
-    if (state.editId !== n.id) { body.contentEditable = 'false'; body.textContent = n.text || ''; }
+    if (langEl) {
+      langEl.style.display = '';
+      langEl.textContent = n.language === 'markdown' ? 'md' : 'txt';
+    }
+    if (state.editId !== n.id) {
+      body.contentEditable = 'false';
+      if (n.language === 'markdown' && state.renderedTextContents[n.id] != null) {
+        body.innerHTML = '<div class="md-preview">' + state.renderedTextContents[n.id] + '</div>';
+      } else {
+        body.textContent = n.text || '';
+      }
+    }
   } else if (n.type === 'file') {
+    if (langEl) langEl.style.display = 'none';
     el.classList.add('node-file');
     typeEl.textContent = '\ud83d\udcc4';
     const fname = (n.file || '').split('/').pop() || 'Note';
@@ -171,12 +191,14 @@ export function updNode(el, n) {
       }
     }
   } else if (n.type === 'link') {
+    if (langEl) langEl.style.display = 'none';
     el.classList.add('node-link');
     typeEl.textContent = '\ud83d\udd17';
     titleEl.textContent = n.url || 'Link';
     body.contentEditable = 'false';
     body.innerHTML = '<em>' + esc(n.url || '') + '</em>';
   } else if (n.type === 'group') {
+    if (langEl) langEl.style.display = 'none';
     el.classList.add('node-group');
     typeEl.textContent = '\u2b1c';
     titleEl.textContent = n.label || 'Group';

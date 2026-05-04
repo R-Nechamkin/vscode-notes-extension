@@ -118,6 +118,7 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 			const content = document.getText();
 			const fileContents: Record<string, string> = {};
 			const renderedContents: Record<string, string> = {};
+			const renderedTextContents: Record<string, string> = {};
 			try {
 				const canvasDoc = JSON.parse(content);
 				const canvasDir = path.dirname(document.uri.fsPath);
@@ -136,6 +137,9 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 							// File missing or unreadable — skip silently
 						}
 					}
+					if (node.type === "text" && node.language === "markdown" && node.id) {
+						renderedTextContents[node.id] = this.md.render(node.text || "");
+					}
 				}
 			} catch {
 				// Canvas JSON not parseable — send without fileContents
@@ -145,6 +149,7 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 				content,
 				fileContents,
 				renderedContents,
+				renderedTextContents,
 			});
 		};
 
