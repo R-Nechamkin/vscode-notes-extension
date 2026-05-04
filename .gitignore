@@ -2,6 +2,7 @@ node_modules/
 out/
 dist/
 *.vsix
+packages/vscode-extension/media/canvas.js
 .DS_Store
 *.js.map
 

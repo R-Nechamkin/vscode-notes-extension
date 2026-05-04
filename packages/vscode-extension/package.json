@@ -331,7 +331,8 @@
     "test": "vitest run",
     "test:unit": "vitest run",
     "lint": "oxlint src/",
-    "package-extension": "vsce package --no-dependencies --allow-missing-repository --skip-license",
+    "build:canvas": "esbuild ./media/canvas.src/index.js --bundle --outfile=media/canvas.js --format=iife",
+    "package-extension": "yarn build:canvas && vsce package --no-dependencies --allow-missing-repository --skip-license",
     "install-extension": "code --install-extension *.vsix --force",
     "vscode:prepublish": "yarn clean && yarn build"
   },
