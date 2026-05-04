@@ -142,44 +142,94 @@
       ],
       "view/item/context": [
         {
-          "command": "notes.createNoteInFolder",
-          "when": "view == 'notes.notesList' && viewItem == 'notes.folder'",
-          "group": "notes_create@1"
+          "command": "notes.moveToGlobal",
+          "when": "view == 'notes.notesList' && viewItem == 'notes.note'",
+          "group": "1_move@1"
         },
         {
-          "command": "notes.createFolder",
+          "command": "notes.moveToBranch",
+          "when": "view == 'notes.globalNotesList' && viewItem == 'notes.note'",
+          "group": "1_move@1"
+        },
+        {
+          "command": "notes.deleteNote",
+          "when": "view == 'notes.notesList' && viewItem == 'notes.note'",
+          "group": "2_delete@1"
+        },
+        {
+          "command": "notes.deleteNote",
+          "when": "view == 'notes.globalNotesList' && viewItem == 'notes.note'",
+          "group": "2_delete@1"
+        },
+        {
+          "command": "notes.deleteNote",
           "when": "view == 'notes.notesList' && viewItem == 'notes.folder'",
-          "group": "notes_create@2"
+          "group": "2_delete@1"
+        },
+        {
+          "command": "notes.deleteNote",
+          "when": "view == 'notes.globalNotesList' && viewItem == 'notes.folder'",
+          "group": "2_delete@1"
         },
         {
           "command": "notes.createNoteInFolder",
           "when": "view == 'notes.notesList' && viewItem == 'notes.note'",
-          "group": "notes_create@1"
+          "group": "3_create@1"
         },
         {
-          "command": "notes.createFolder",
-          "when": "view == 'notes.notesList' && viewItem == 'notes.note'",
-          "group": "notes_create@2"
+          "command": "notes.createNoteInFolder",
+          "when": "view == 'notes.notesList' && viewItem == 'notes.folder'",
+          "group": "3_create@1"
         },
         {
           "command": "notes.createNoteInFolder",
           "when": "view == 'notes.notesList' && viewItem == 'notes.empty'",
-          "group": "notes_create@1"
+          "group": "3_create@1"
+        },
+        {
+          "command": "notes.createGlobalNote",
+          "when": "view == 'notes.globalNotesList' && viewItem == 'notes.note'",
+          "group": "3_create@1"
+        },
+        {
+          "command": "notes.createGlobalNote",
+          "when": "view == 'notes.globalNotesList' && viewItem == 'notes.folder'",
+          "group": "3_create@1"
+        },
+        {
+          "command": "notes.createGlobalNote",
+          "when": "view == 'notes.globalNotesList' && viewItem == 'notes.empty'",
+          "group": "3_create@1"
+        },
+        {
+          "command": "notes.createFolder",
+          "when": "view == 'notes.notesList' && viewItem == 'notes.note'",
+          "group": "3_create@2"
+        },
+        {
+          "command": "notes.createFolder",
+          "when": "view == 'notes.notesList' && viewItem == 'notes.folder'",
+          "group": "3_create@2"
         },
         {
           "command": "notes.createFolder",
           "when": "view == 'notes.notesList' && viewItem == 'notes.empty'",
-          "group": "notes_create@2"
+          "group": "3_create@2"
         },
         {
-          "command": "notes.deleteNote",
-          "when": "viewItem == 'notes.note'",
-          "group": "notes_delete@1"
+          "command": "notes.createGlobalFolder",
+          "when": "view == 'notes.globalNotesList' && viewItem == 'notes.note'",
+          "group": "3_create@2"
         },
         {
-          "command": "notes.deleteNote",
-          "when": "viewItem == 'notes.folder'",
-          "group": "notes_delete@1"
+          "command": "notes.createGlobalFolder",
+          "when": "view == 'notes.globalNotesList' && viewItem == 'notes.folder'",
+          "group": "3_create@2"
+        },
+        {
+          "command": "notes.createGlobalFolder",
+          "when": "view == 'notes.globalNotesList' && viewItem == 'notes.empty'",
+          "group": "3_create@2"
         }
       ],
       "explorer/context": [
