@@ -336,7 +336,9 @@ function startEdit(id){
   const n=doc.nodes.find(x=>x.id===id);
   // For file nodes, swap rendered HTML back to raw markdown for editing
   if(n&&n.type==='file'&&fileContents[n.file]!=null){
+    const savedScroll=body.scrollTop;
     body.textContent=fileContents[n.file];
+    requestAnimationFrame(()=>{body.scrollTop=savedScroll;});
   }
   body.contentEditable='true';
   body.focus();
@@ -368,7 +370,9 @@ function stopEdit(id){
     editBtnEl.innerHTML='&#9998;';
     editBtnEl.title='Edit';
   }
+  const savedScroll=body.scrollTop;
   render();
+  requestAnimationFrame(()=>{body.scrollTop=savedScroll;});
 }
 
 // ---- CRUD ----
