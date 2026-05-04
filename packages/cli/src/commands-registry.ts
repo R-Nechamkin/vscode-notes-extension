@@ -11,6 +11,7 @@ import { commitCommand } from "./commands/commit";
 import { renameCommand } from "./commands/rename";
 import { showCommand } from "./commands/show";
 import { sessionCommand } from "./commands/session";
+import { cleanupCommand } from "./commands/cleanup";
 
 export const commands: Record<string, (args: string[]) => void | Promise<void>> = {
 	init: initCommand,
@@ -26,4 +27,5 @@ export const commands: Record<string, (args: string[]) => void | Promise<void>> 
 	rename: renameCommand,
 	show: showCommand,
 	session: sessionCommand,
+	cleanup: cleanupCommand,
 };

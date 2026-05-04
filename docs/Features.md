@@ -14,6 +14,7 @@
 - **list** `[--tag <tag>] [--branch <branch>]` — List notes, optionally filtered by tag or branch
 - **commit** `[message]` — Commit current note changes to the shadow repo
 - **session** — Start an interactive REPL session for running multiple commands. Useful for debugging the caching functionality
+- **cleanup** `[--dry-run]` — Delete images in the `images/` folder not referenced by any note. Use `--dry-run` to preview without deleting
 - **`<git-command>`** — Any unknown command is passed through to the shadow repo's git
 
 ## Extension Features
@@ -37,8 +38,9 @@
 | `notes.connections.focus` | Focus the Connections panel in the Notes Explorer |
 | `notes.createNoteInFolder` | Create a new note inside the folder of the right-clicked tree item |
 | `notes.createFolder` | Create a subfolder (and an initial note) inside the right-clicked tree item |
-| `notes.pasteImage` | Save clipboard PNG to `assets/` next to the current note and insert `![]()` (`Ctrl+Alt+V`) |
+| `notes.pasteImage` | Save clipboard PNG to `images/` at the notes root and insert `![]()` (`Ctrl+Alt+V`) |
 | `notes.insertMarkdownLink` | Insert a `[label](url)` markdown link snippet at cursor; wraps selection as label (`Ctrl+K`) |
+| `notes.cleanupOrphanedImages` | Delete images in `images/` that are no longer referenced in any note (shows a confirmation dialog) |
 
 ### Keybindings
 
@@ -69,6 +71,7 @@
 | `notes.links.format` | `"wikilink"` | Default link format for new links (`wikilink` or `markdown`) |
 | `notes.globalNotes.display` | `"separate"` | `"separate"` = global notes in their own **Global Notes** tab; `"merged"` = global notes as a folder inside the main Notes tab |
 | `notes.newNote.insertH1Title` | `false` | When creating a new note, prepend an H1 heading with the note title after the frontmatter |
+| `notes.images.autoCleanup` | `false` | Automatically delete images from `images/` when their references are removed from any note on save. When `false`, use `Notes: Clean Up Orphaned Images` to remove them manually |
 
 ### Panels
 
@@ -97,9 +100,9 @@ Alphabetical list of all indexed notes.
 - Click any note to open it
 - **Right-click a note or folder → New Note Here** — prompt for a title and create a note inside that folder
 - **Right-click a note or folder → New Folder Here** — prompt for a folder name, then a first note title (empty folders don't appear in the tree)
-- **Right-click → Delete Note** — permanently deletes the file (confirms before deleting)
-- **Right-click → Make Global Note** — moves the note to `~/.notes/_global/`
-- **Drag a note** from this panel and **drop it onto the Global Notes panel** to move it to `~/.notes/_global/`
+- **Right-click → Delete Note** — permanently deletes the file (confirms before deleting); right-clicking empty space shows a quick-pick to select the note to delete
+- **Right-click → Make Global Note** — moves the note to `~/.notes/_global/`; also available on empty-space right-click
+- **Drag a note** from this panel and **drop it onto the Global Notes panel** (separate mode) or onto the **Global Notes** folder (merged mode) to move it to `~/.notes/_global/`
 - When `notes.globalNotes.display` is `"merged"`, a collapsible **Global Notes** folder appears at the bottom showing all notes from `~/.notes/_global/`
 
 #### Global Notes (`notes.globalNotesList`)
@@ -107,7 +110,8 @@ Alphabetical list of all indexed notes.
 Visible when `notes.globalNotes.display` is `"separate"` (default). Lists all notes in `~/.notes/_global/` — not tied to any branch, always present regardless of the current project branch. Click any note to open it.
 
 - **Drag a note** from this panel and **drop it onto the Notes panel** to move it into the shadow repo (current branch)
-- **Right-click → Make Branch Note** — moves the note into the current branch's shadow repo
+- **Right-click → Make Branch Note** — moves the note into the current branch's shadow repo; also available on empty-space right-click
+- **Right-click → Delete Note** — permanently deletes the file; right-clicking empty space shows a quick-pick
 
 #### Workspace Files (`notes.workspaceFiles`)
 
@@ -119,7 +123,7 @@ Webview panel for searching across every branch in the shadow repo without switc
 
 - Type a query and press **Enter** or click **Search**
 - Toggle the **`.*`** button to treat the query as a regular expression (case-insensitive)
-- Toggle the **`WS`** button to also search all `.md`/`.canvas` files in the project directory — results appear under a `_workspace` group. Off by default.
+- Toggle the **`WS`** button to also search all `.md`/`.canvas` files in the project directory — results appear under a `_workspace` group. Off by default. (Only visible if `notes.panels.scope` is `"workspace"`)
 - Results are grouped by **branch → file**, with match counts at each level
 - The current branch searches from disk, so uncommitted and untracked files are included
 - Click a branch or file header to **collapse/expand** its results

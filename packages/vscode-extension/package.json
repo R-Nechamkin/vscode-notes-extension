@@ -39,7 +39,8 @@
       },
       {
         "command": "notes.createGlobalNote",
-        "title": "Notes: Create Global Note"
+        "title": "New Global Note",
+        "icon": "$(new-file)"
       },
       {
         "command": "notes.showGraph",
@@ -97,6 +98,11 @@
         "title": "Notes: Insert Markdown Link"
       },
       {
+        "command": "notes.createGlobalFolder",
+        "title": "New Folder Here",
+        "icon": "$(new-folder)"
+      },
+      {
         "command": "notes.moveToGlobal",
         "title": "Make Global Note",
         "icon": "$(globe)"
@@ -105,39 +111,125 @@
         "command": "notes.moveToBranch",
         "title": "Make Branch Note",
         "icon": "$(git-branch)"
+      },
+      {
+        "command": "notes.cleanupOrphanedImages",
+        "title": "Notes: Clean Up Orphaned Images"
       }
     ],
     "menus": {
-      "view/item/context": [
+      "view/title": [
         {
           "command": "notes.createNoteInFolder",
-          "when": "view == 'notes.notesList' && (viewItem == notes.note || viewItem == notes.folder || viewItem == notes.empty)",
-          "group": "notes_create@1"
+          "when": "view == 'notes.notesList'",
+          "group": "navigation@1"
         },
         {
           "command": "notes.createFolder",
-          "when": "view == 'notes.notesList' && (viewItem == notes.note || viewItem == notes.folder || viewItem == notes.empty)",
-          "group": "notes_create@2"
+          "when": "view == 'notes.notesList'",
+          "group": "navigation@2"
         },
         {
           "command": "notes.createGlobalNote",
-          "when": "view == 'notes.globalNotesList' && (viewItem == notes.folder || viewItem == notes.empty)",
-          "group": "notes_create@1"
+          "when": "view == 'notes.globalNotesList'",
+          "group": "navigation@1"
         },
         {
-          "command": "notes.deleteNote",
-          "when": "viewItem == notes.note",
-          "group": "notes_delete@1"
-        },
+          "command": "notes.createGlobalFolder",
+          "when": "view == 'notes.globalNotesList'",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
         {
           "command": "notes.moveToGlobal",
-          "when": "view == notes.notesList && viewItem == note",
-          "group": "notes_move@1"
+          "when": "view == 'notes.notesList' && viewItem == 'notes.note'",
+          "group": "1_move@1"
         },
         {
           "command": "notes.moveToBranch",
-          "when": "view == notes.globalNotesList && viewItem == note",
-          "group": "notes_move@1"
+          "when": "view == 'notes.globalNotesList' && viewItem == 'notes.note'",
+          "group": "1_move@1"
+        },
+        {
+          "command": "notes.deleteNote",
+          "when": "view == 'notes.notesList' && viewItem == 'notes.note'",
+          "group": "2_delete@1"
+        },
+        {
+          "command": "notes.deleteNote",
+          "when": "view == 'notes.globalNotesList' && viewItem == 'notes.note'",
+          "group": "2_delete@1"
+        },
+        {
+          "command": "notes.deleteNote",
+          "when": "view == 'notes.notesList' && viewItem == 'notes.folder'",
+          "group": "2_delete@1"
+        },
+        {
+          "command": "notes.deleteNote",
+          "when": "view == 'notes.globalNotesList' && viewItem == 'notes.folder'",
+          "group": "2_delete@1"
+        },
+        {
+          "command": "notes.createNoteInFolder",
+          "when": "view == 'notes.notesList' && viewItem == 'notes.note'",
+          "group": "3_create@1"
+        },
+        {
+          "command": "notes.createNoteInFolder",
+          "when": "view == 'notes.notesList' && viewItem == 'notes.folder'",
+          "group": "3_create@1"
+        },
+        {
+          "command": "notes.createNoteInFolder",
+          "when": "view == 'notes.notesList' && viewItem == 'notes.empty'",
+          "group": "3_create@1"
+        },
+        {
+          "command": "notes.createGlobalNote",
+          "when": "view == 'notes.globalNotesList' && viewItem == 'notes.note'",
+          "group": "3_create@1"
+        },
+        {
+          "command": "notes.createGlobalNote",
+          "when": "view == 'notes.globalNotesList' && viewItem == 'notes.folder'",
+          "group": "3_create@1"
+        },
+        {
+          "command": "notes.createGlobalNote",
+          "when": "view == 'notes.globalNotesList' && viewItem == 'notes.empty'",
+          "group": "3_create@1"
+        },
+        {
+          "command": "notes.createFolder",
+          "when": "view == 'notes.notesList' && viewItem == 'notes.note'",
+          "group": "3_create@2"
+        },
+        {
+          "command": "notes.createFolder",
+          "when": "view == 'notes.notesList' && viewItem == 'notes.folder'",
+          "group": "3_create@2"
+        },
+        {
+          "command": "notes.createFolder",
+          "when": "view == 'notes.notesList' && viewItem == 'notes.empty'",
+          "group": "3_create@2"
+        },
+        {
+          "command": "notes.createGlobalFolder",
+          "when": "view == 'notes.globalNotesList' && viewItem == 'notes.note'",
+          "group": "3_create@2"
+        },
+        {
+          "command": "notes.createGlobalFolder",
+          "when": "view == 'notes.globalNotesList' && viewItem == 'notes.folder'",
+          "group": "3_create@2"
+        },
+        {
+          "command": "notes.createGlobalFolder",
+          "when": "view == 'notes.globalNotesList' && viewItem == 'notes.empty'",
+          "group": "3_create@2"
         }
       ],
       "explorer/context": [
@@ -303,6 +395,11 @@
           "type": "boolean",
           "default": false,
           "description": "When creating a new note, prepend an H1 heading with the note title after the frontmatter"
+        },
+        "notes.images.autoCleanup": {
+          "type": "boolean",
+          "default": false,
+          "description": "Automatically delete images from the images/ folder when their markdown references are removed from any note on save"
         }
       }
     },

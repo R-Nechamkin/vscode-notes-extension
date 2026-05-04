@@ -8,20 +8,21 @@ interface CreateAssetLinkOptions {
 
 export function createAssetLink(
 	notePath: string,
+	notesRoot: string,
 	imageData: Buffer,
 	options?: CreateAssetLinkOptions
 ): { markdown: string; filePath: string } {
-	const noteDir = path.dirname(notePath);
-	const assetsDir = path.join(noteDir, "assets");
+	const imagesDir = path.join(notesRoot, "images");
 
-	fs.mkdirSync(assetsDir, { recursive: true });
+	fs.mkdirSync(imagesDir, { recursive: true });
 
 	const timestamp = dayjs().format("YYYYMMDD-HHmmss");
 	const filename = `image-${timestamp}.${options?.suffix || "png"}`;
-	const filePath = path.join(assetsDir, filename);
+	const filePath = path.join(imagesDir, filename);
 	fs.writeFileSync(filePath, imageData);
 
-	const relPath = path.posix.join("assets", filename);
-	const markdown = `![](${relPath})`;
+	// Relative path from the note's directory to the images folder
+	const relPath = path.relative(path.dirname(notePath), filePath);
+	const markdown = `![](${relPath.split(path.sep).join(path.posix.sep)})`;
 	return { markdown, filePath };
 }

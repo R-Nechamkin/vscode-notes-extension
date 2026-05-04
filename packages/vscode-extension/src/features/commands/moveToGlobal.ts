@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as vscode from "vscode";
-import { Notes } from "@notes/core";
+import { Notes, NoteURI } from "@notes/core";
 
 export async function moveToGlobal(
 	getNotes: () => Notes,
@@ -32,6 +32,8 @@ export async function moveToGlobal(
 		try {
 			fs.copyFileSync(srcPath, destPath);
 			fs.unlinkSync(srcPath);
+			notes.vault.delete(NoteURI.file(srcPath));
+			notes.globalVault?.loadFile(destPath);
 			moved.push(fileName);
 		} catch (err) {
 			vscode.window.showErrorMessage(`Notes: Failed to move "${fileName}" to global: ${err}`);
