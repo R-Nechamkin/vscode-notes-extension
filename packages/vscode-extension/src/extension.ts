@@ -16,6 +16,7 @@ import { WikilinkCompletionProvider } from "./features/completion/wikilink-compl
 import { activateLinkRenameSync } from "./features/rename/link-rename-sync";
 import { NotesWorkspaceSymbolProvider, NotesDocumentSymbolProvider } from "./features/symbols/notes-symbols";
 import { activateMarkdownPreview } from "./features/preview/markdown-preview";
+import { activateImageAutoMove } from "./features/image-auto-move";
 
 export function activate(context: vscode.ExtensionContext) {
 	console.log("[Notes] Activating extension...");
@@ -159,6 +160,9 @@ export function activate(context: vscode.ExtensionContext) {
 	};
 
 	initializeOrPrompt();
+
+	// Auto-move images dropped/copied into the notes root into images/
+	context.subscriptions.push(activateImageAutoMove(ctx.shadowPath));
 
 	context.subscriptions.push(
 		vscode.workspace.onDidSaveTextDocument(doc => {
