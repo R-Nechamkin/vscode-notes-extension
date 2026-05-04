@@ -2,12 +2,7 @@ import * as fs from "fs";
 import * as path from "path";
 import dayjs from "dayjs";
 import { IResponse } from "../interfaces/IResponse";
-
-export interface CreateNoteOptions {
-	dir?: string;
-	global?: boolean;
-	insertH1Title?: boolean;
-}
+import { CreateNoteOptions } from "../notes-types";
 
 export function createNote(
 	shadowPath: string,

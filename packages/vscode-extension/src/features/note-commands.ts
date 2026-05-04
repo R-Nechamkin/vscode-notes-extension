@@ -1,12 +1,8 @@
 import * as vscode from "vscode";
-import * as path from "path";
-import * as fs from "fs";
-import dayjs from "dayjs";
 import { Notes } from "@notes/core";
-import type { CanvasDocument, CanvasTextNode, CanvasFileNode } from "@notes/core";
 import { openNote } from "./commands/openNote";
 import { createNote } from "./commands/createNote";
-import { createGlobalNote } from "./commands/createGlobalNote";
+import { createGlobalNote } from "./commands/createNote";
 import { openDailyNote } from "./commands/openDailyNote";
 import { importMarkdown } from "./commands/importMarkdown";
 import { newCanvas } from "./commands/newCanvas";

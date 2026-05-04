@@ -1,8 +1,7 @@
-import * as fs from "fs";
 import * as path from "path";
 import * as vscode from "vscode";
 import { Notes } from "@notes/core";
-import { showDocumentResult } from "./utils/showDocumentResult";
+import { createNote } from "./createNote";
 
 export async function createNoteInFolder(
 	getNotes: () => Notes,
@@ -18,15 +17,5 @@ export async function createNoteInFolder(
 		targetDir = notes.root;
 	}
 
-	const title = await vscode.window.showInputBox({
-		prompt: "Note title",
-		placeHolder: "My new note",
-	});
-	if (!title) return;
-
-	const result = notes.createNote(title, {
-		dir: targetDir,
-		insertH1Title: vscode.workspace.getConfiguration("notes").get<boolean>("newNote.insertH1Title", false),
-	});
-	await showDocumentResult(result);
+	createNote(getNotes, { dir: targetDir });
 }

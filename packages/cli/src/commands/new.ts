@@ -14,7 +14,7 @@ export function newCommand(args: string[]): void {
 	const notes = makeNotes();
 
 	if (isGlobal) {
-		const filePath = notes.createGlobalNote(title);
+		const filePath = notes.createNote(title, { global: true });
 		console.log(`Note (global): ${filePath}`);
 	} else {
 		const filePath = notes.createNote(title);
