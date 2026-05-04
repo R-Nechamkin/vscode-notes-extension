@@ -72,14 +72,35 @@
 	border-top: 1px solid var(--vscode-editorWidget-border);
 	margin: 0.6em 0;
 }
-.md-preview a {
+.md-preview .note-link {
 	color: var(--vscode-textLink-foreground);
+	text-decoration: underline;
+	cursor: pointer;
 }
-.md-preview .wikilink {
-	color: var(--vscode-textLink-foreground);
+.md-preview .note-link:hover {
+	color: var(--vscode-textLink-activeForeground);
+}
+.md-preview .note-link.wikilink {
+	text-decoration: none;
 	border-bottom: 1px solid var(--vscode-textLink-foreground);
 	opacity: 0.85;
-	cursor: default;
+}
+.md-preview .note-link.wikilink:hover {
+	opacity: 1;
+}
+.md-preview a {
+	color: var(--vscode-textLink-foreground);
+	text-decoration: underline;
+	cursor: pointer;
+}
+.md-preview a:hover {
+	color: var(--vscode-textLink-activeForeground);
+}
+.md-preview .md-image {
+	max-width: 100%;
+	height: auto;
+	display: block;
+	margin: 0.5em 0;
 }
 .md-preview strong {
 	font-weight: 600;

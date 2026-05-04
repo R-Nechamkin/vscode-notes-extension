@@ -104,6 +104,11 @@ function mkNode(n){
   rs.addEventListener('mousedown',e=>{e.stopPropagation();e.preventDefault();startResize(n.id,e);});
   el.appendChild(rs);
 
+  titleEl.addEventListener('click',e=>{
+    const node=doc.nodes.find(x=>x.id===n.id);
+    if(node&&node.type==='file'){e.stopPropagation();vsc.postMessage({type:'openNote',file:node.file});}
+  });
+
   hdr.addEventListener('mousedown',e=>{
     if(e.target===del||e.target===editBtn)return;
     e.preventDefault();e.stopPropagation();
@@ -121,7 +126,12 @@ function mkNode(n){
   });
 
   body.addEventListener('dblclick',e=>{
-    if(n.type==='text'){e.stopPropagation();startEdit(n.id);}
+    if(n.type==='text'||n.type==='file'){e.stopPropagation();startEdit(n.id);}
+  });
+  body.addEventListener('click',e=>{
+    if(editId===n.id)return;
+    const link=e.target.closest?.('.note-link[data-href]');
+    if(link){e.preventDefault();e.stopPropagation();vsc.postMessage({type:'openLink',href:link.dataset.href,noteFile:n.type==='file'?n.file:null});}
   });
   body.addEventListener('keydown',e=>{
     if(editId!==n.id)return;
@@ -156,12 +166,15 @@ function updNode(el,n){
   if(n.type==='text'){
     typeEl.textContent='\u00b6';
     titleEl.textContent=n.text?n.text.split('\n')[0].slice(0,40):'Text';
+    titleEl.style.cursor='';titleEl.title='';
     if(editId!==n.id){body.contentEditable='false';body.textContent=n.text||'';}
   }else if(n.type==='file'){
     el.classList.add('node-file');
     typeEl.textContent='\ud83d\udcc4';
     const fname=(n.file||'').split('/').pop()||'Note';
     titleEl.textContent=fname+(n.subpath||'');
+    titleEl.style.cursor='pointer';
+    titleEl.title='Open '+fname;
     const editBtnEl=el.querySelector('.node-edit');
     if(editBtnEl){
       editBtnEl.style.display='';
@@ -451,6 +464,8 @@ document.addEventListener('mouseup',e=>{
 });
 
 container.addEventListener('wheel',e=>{
+  const bodyEl=e.target.closest?.('.node-body');
+  if(bodyEl&&(bodyEl.scrollHeight>bodyEl.clientHeight||bodyEl.scrollWidth>bodyEl.clientWidth))return;
   e.preventDefault();
   const r=container.getBoundingClientRect();
   const mx=e.clientX-r.left,my=e.clientY-r.top;

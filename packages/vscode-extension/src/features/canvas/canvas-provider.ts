@@ -2,7 +2,7 @@ import * as fs from "fs";
 import * as path from "path";
 import * as vscode from "vscode";
 import MarkdownIt from "markdown-it";
-import { NoteURI, IVault, parseCanvas, WritableVault, parseWiklink } from "@notes/core";
+import { NoteURI, IVault, parseCanvas, WritableVault, parseWiklink, Notes } from "@notes/core";
 import { buildCanvasWebviewHtml } from "./canvas-webview";
 
 export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
@@ -33,8 +33,9 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 						const inner = m[2];
 						const { target, alias } = parseWiklink(`[[${inner}]]`);
 						const label = alias ?? target;
+						const escAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
 						const open = new state.Token("html_inline", "", 0);
-						open.content = `<span class="wikilink">${label}</span>`;
+						open.content = `<span class="note-link wikilink" data-href="${escAttr(target)}">${label}</span>`;
 						next.push(open);
 						last = m.index + m[0].length;
 					}
@@ -47,8 +48,31 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 				token.children = next;
 			}
 		});
+		// Render standard markdown links as non-navigating spans so the webview doesn't intercept them
+		const escAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+		md.renderer.rules.link_open = (tokens, idx) => {
+			const href = tokens[idx].attrGet("href") ?? "";
+			return `<span class="note-link md-link" data-href="${escAttr(href)}">`;
+		};
+		md.renderer.rules.link_close = () => "</span>";
 		return md;
 	})();
+
+	private renderMd(raw: string, noteDir: string, webview: vscode.Webview): string {
+		const escAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+		this.md.renderer.rules.image = (tokens, idx) => {
+			const token = tokens[idx];
+			const src = token.attrGet("src") ?? "";
+			const alt = token.content ?? "";
+			let imgSrc = src;
+			if (src && !src.startsWith("http://") && !src.startsWith("https://") && !src.startsWith("data:")) {
+				const absPath = path.resolve(noteDir, src);
+				imgSrc = webview.asWebviewUri(vscode.Uri.file(absPath)).toString();
+			}
+			return `<img src="${escAttr(imgSrc)}" alt="${escAttr(alt)}" class="md-image">`;
+		};
+		return this.md.render(this.stripFrontmatter(raw));
+	}
 
 	private stripFrontmatter(content: string): string {
 		if (!content.startsWith("---")) return content;
@@ -57,8 +81,8 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 		return content.slice(end + 4).trimStart();
 	}
 
-	static register(context: vscode.ExtensionContext, workspace: WritableVault): vscode.Disposable {
-		const provider = new CanvasEditorProvider(context, workspace);
+	static register(context: vscode.ExtensionContext, notes: Notes): vscode.Disposable {
+		const provider = new CanvasEditorProvider(context, notes);
 		return vscode.window.registerCustomEditorProvider(CanvasEditorProvider.viewType, provider, {
 			webviewOptions: { retainContextWhenHidden: true },
 			supportsMultipleEditorsPerDocument: false,
@@ -67,8 +91,12 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 
 	constructor(
 		private readonly context: vscode.ExtensionContext,
-		private readonly workspace: WritableVault
+		private readonly notes: Notes
 	) {}
+
+	private get workspace(): WritableVault {
+		return this.notes.vault;
+	}
 
 	async resolveCustomTextEditor(
 		document: vscode.TextDocument,
@@ -77,7 +105,10 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 	): Promise<void> {
 		webviewPanel.webview.options = {
 			enableScripts: true,
-			localResourceRoots: [vscode.Uri.joinPath(this.context.extensionUri, "media")],
+			localResourceRoots: [
+				vscode.Uri.joinPath(this.context.extensionUri, "media"),
+				vscode.Uri.file(this.workspace.root),
+			],
 		};
 		webviewPanel.webview.html = buildCanvasWebviewHtml(webviewPanel.webview, this.context.extensionUri);
 
@@ -96,7 +127,11 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 							const absPath = path.resolve(canvasDir, node.file);
 							const raw = fs.readFileSync(absPath, "utf8");
 							fileContents[node.file] = raw;
-							renderedContents[node.file] = this.md.render(this.stripFrontmatter(raw));
+							renderedContents[node.file] = this.renderMd(
+								raw,
+								path.dirname(absPath),
+								webviewPanel.webview
+							);
 						} catch {
 							// File missing or unreadable — skip silently
 						}
@@ -161,27 +196,80 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 					break;
 				}
 
+				case "openNote": {
+					const absPath = path.resolve(path.dirname(document.uri.fsPath), message.file);
+					await vscode.window.showTextDocument(vscode.Uri.file(absPath), { preview: false });
+					break;
+				}
+
+				case "openLink": {
+					const canvasDir = path.dirname(document.uri.fsPath);
+					// Resolve relative to the source note's directory when available, otherwise canvas dir
+					const baseDir = message.noteFile
+						? path.dirname(path.resolve(canvasDir, message.noteFile))
+						: canvasDir;
+					const href: string = message.href ?? "";
+					const hrefBase = href.split("#")[0]; // strip anchor fragment
+					if (!hrefBase) break;
+					// Try as relative path (with or without .md extension)
+					for (const candidate of [hrefBase, hrefBase + ".md"]) {
+						const absPath = path.resolve(baseDir, candidate);
+						if (fs.existsSync(absPath)) {
+							await vscode.window.showTextDocument(vscode.Uri.file(absPath), { preview: false });
+							return;
+						}
+					}
+					// Fall back: search vault by title or basename
+					const note = this.workspace.list().find(r => {
+						const base = path.basename(r.uri.path, ".md");
+						return r.title === hrefBase || base === hrefBase;
+					});
+					if (note) {
+						await vscode.window.showTextDocument(vscode.Uri.file(note.uri.path), { preview: false });
+					}
+					break;
+				}
+
 				case "pickNote": {
+					const CREATE_NEW = "$(add) Create new note\u2026";
 					const notes = this.workspace.list().map(r => ({
 						label: r.title,
 						description: r.uri.path,
 						detail: path.basename(r.uri.path),
 					}));
 
-					const picked = await vscode.window.showQuickPick(notes, {
-						placeHolder: "Select a note to embed in the canvas",
-						matchOnDescription: true,
-					});
+					const picked = await vscode.window.showQuickPick(
+						[{ label: CREATE_NEW, description: "", detail: "" }, ...notes],
+						{ placeHolder: "Select a note to embed in the canvas", matchOnDescription: true }
+					);
 
-					if (picked) {
-						const relPath = path.relative(path.dirname(document.uri.fsPath), picked.description);
-						webviewPanel.webview.postMessage({
-							type: "noteSelected",
-							file: relPath,
-							x: message.x ?? 0,
-							y: message.y ?? 0,
+					if (!picked) break;
+
+					let filePath: string;
+					if (picked.label === CREATE_NEW) {
+						const title = await vscode.window.showInputBox({
+							prompt: "Note title",
+							placeHolder: "My new note",
 						});
+						if (!title) break;
+						const result = this.notes.createNote(title);
+						if (result.status !== "success") {
+							vscode.window.showErrorMessage(result.message ?? "Failed to create note");
+							break;
+						}
+						filePath = result.data.filePath;
+						// loadFile is handled by notes.createNote automatically
+					} else {
+						filePath = picked.description;
 					}
+
+					const relPath = path.relative(path.dirname(document.uri.fsPath), filePath);
+					webviewPanel.webview.postMessage({
+						type: "noteSelected",
+						file: relPath,
+						x: message.x ?? 0,
+						y: message.y ?? 0,
+					});
 					break;
 				}
 			}

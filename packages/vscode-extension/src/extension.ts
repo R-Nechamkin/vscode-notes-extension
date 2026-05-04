@@ -168,7 +168,7 @@ export function activate(context: vscode.ExtensionContext) {
 	);
 
 	activateCommands(context, () => notes);
-	context.subscriptions.push(CanvasEditorProvider.register(context, mainVault));
+	context.subscriptions.push(CanvasEditorProvider.register(context, notes));
 
 	// Graph panel (replaces the placeholder showGraph command registered inside activateCommands)
 	activateGraphPanel(context, mainVault);
