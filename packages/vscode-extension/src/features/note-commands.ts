@@ -5,7 +5,7 @@ import { createNote } from "./commands/createNote";
 import { createGlobalNote } from "./commands/createNote";
 import { openDailyNote } from "./commands/openDailyNote";
 import { importMarkdown } from "./commands/importMarkdown";
-import { newCanvas } from "./commands/newCanvas";
+import { newCanvas } from "./commands/createNote";
 import { canvasExplode } from "./commands/canvasExplode";
 import { canvasCollect } from "./commands/canvasCollect";
 import { commit } from "./commands/commit";
@@ -17,7 +17,7 @@ import { insertMarkdownLink } from "./commands/insertMarkdownLink";
 import { moveToGlobal } from "./commands/moveToGlobal";
 import { moveToBranch } from "./commands/moveToBranch";
 import { cleanupOrphanedImages } from "./commands/cleanupOrphanedImages";
-import { createGlobalFolder } from "./commands/createGlobalFolder";
+import { createGlobalFolder } from "./commands/createFolder";
 
 export function activateCommands(context: vscode.ExtensionContext, getNotes: () => Notes): void {
 	const registerCommand = (command: string, callback: (getNotes: () => Notes, ...args: any[]) => void) => {

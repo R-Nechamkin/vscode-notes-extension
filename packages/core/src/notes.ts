@@ -103,7 +103,7 @@ export class Notes {
 		if (options?.global) {
 			options.dir = this.globalNotesPath;
 		}
-		const result = createNote(this.root, title, options);
+		const result = createNote(this.root, title, options ?? {});
 
 		if (result.status === "success") {
 			this.getVaultForNote(result.data.filePath)?.loadFile(result.data.filePath);

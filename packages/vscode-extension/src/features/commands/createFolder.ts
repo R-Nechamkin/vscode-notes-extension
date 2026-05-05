@@ -2,10 +2,13 @@ import * as fs from "fs";
 import * as path from "path";
 import * as vscode from "vscode";
 import { Notes } from "@notes/core";
-import dayjs from "dayjs";
-import { showDocumentResult } from "./utils/showDocumentResult";
+import { createNote } from "./createNote";
 
-export async function createFolder(getNotes: () => Notes, item?: { resourceUri?: vscode.Uri; contextValue?: string }) {
+export async function createFolder(
+	getNotes: () => Notes,
+	options: { global?: boolean },
+	item?: { resourceUri?: vscode.Uri; contextValue?: string }
+) {
 	const notes = getNotes();
 	let parentDir: string;
 
@@ -13,7 +16,7 @@ export async function createFolder(getNotes: () => Notes, item?: { resourceUri?:
 		const fsPath = item.resourceUri.fsPath;
 		parentDir = item.contextValue === "folder" ? fsPath : path.dirname(fsPath);
 	} else {
-		parentDir = notes.root;
+		parentDir = options.global ? notes.globalNotesPath : notes.root;
 	}
 
 	const folderName = await vscode.window.showInputBox({
@@ -30,16 +33,22 @@ export async function createFolder(getNotes: () => Notes, item?: { resourceUri?:
 	fs.mkdirSync(folderPath, { recursive: true });
 
 	// Prompt for a first note — empty folders won't appear in the tree
-	const noteTitle = await vscode.window.showInputBox({
+	const note = await createNote(getNotes, {
 		prompt: `Create a note inside "${slug}" (required for folder to appear in tree)`,
-		placeHolder: "First note title",
+		dir: folderPath,
 	});
-	if (!noteTitle) {
+
+	if (note.data.canceled) {
 		vscode.window.showInformationMessage(
 			`Folder "${slug}" created. Add a note inside it to see it in the sidebar.`
 		);
 		return;
 	}
-	const result = notes.createNote(noteTitle, { dir: folderPath });
-	await showDocumentResult(result);
+}
+
+export async function createGlobalFolder(
+	getNotes: () => Notes,
+	item?: { resourceUri?: vscode.Uri; contextValue?: string }
+) {
+	createFolder(getNotes, { global: true }, item);
 }

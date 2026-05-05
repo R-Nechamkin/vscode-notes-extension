@@ -12,6 +12,7 @@ export interface NotesConfig extends ShadowRepoConfig {
 
 export interface CreateNoteOptions {
 	dir?: string;
+	extension?: string;
 	global?: boolean;
 	insertH1Title?: boolean;
 }

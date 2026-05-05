@@ -7,14 +7,14 @@ import { CreateNoteOptions } from "../notes-types";
 export function createNote(
 	shadowPath: string,
 	title: string,
-	options?: CreateNoteOptions
+	{ dir, extension = "md", insertH1Title }: CreateNoteOptions
 ): IResponse<{ filePath: string }> {
 	const slug = title
 		.toLowerCase()
 		.replace(/[^a-z0-9]+/g, "-")
 		.replace(/^-|-$/g, "");
 
-	const base = options?.dir || shadowPath;
+	const base = dir || shadowPath;
 	try {
 		fs.mkdirSync(base, { recursive: true });
 	} catch (err) {
@@ -24,7 +24,7 @@ export function createNote(
 		};
 	}
 
-	const filePath = path.join(base, `${slug}.md`);
+	const filePath = path.join(base, `${slug}.${extension}`);
 
 	if (fs.existsSync(filePath)) {
 		return {
@@ -34,11 +34,18 @@ export function createNote(
 		};
 	}
 
-	const today = dayjs().format("YYYY-MM-DD");
-	const body = options?.insertH1Title ? `\n# ${title}\n` : "";
-	const frontMatter = `---\ntitle: ${title}\ndate: ${today}\ntags: \n---\n${body}`;
+	let content: string;
+	if (extension === "md") {
+		const today = dayjs().format("YYYY-MM-DD");
+		const body = insertH1Title ? `\n# ${title}\n` : "";
+		content = `---\ntitle: ${title}\ndate: ${today}\ntags: \n---\n${body}`;
+	} else if (extension === "canvas") {
+		content = JSON.stringify({ nodes: [], edges: [] }, null, 2);
+	} else {
+		content = "";
+	}
 
-	fs.writeFileSync(filePath, frontMatter, "utf-8");
+	fs.writeFileSync(filePath, content, "utf-8");
 
 	return {
 		status: "success",
