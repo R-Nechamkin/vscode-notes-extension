@@ -309,7 +309,8 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 							placeHolder: "My new note",
 						});
 						if (!title) break;
-						const result = this.notes.createNote(title);
+						const canvasDir = path.dirname(document.uri.fsPath);
+						const result = this.notes.createNote(title, { dir: canvasDir });
 						if (result.status !== "success") {
 							vscode.window.showErrorMessage(result.message ?? "Failed to create note");
 							break;
