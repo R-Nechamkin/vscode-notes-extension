@@ -47,13 +47,25 @@ export function mkNode(n) {
   editBtn.style.display = 'none';
   editBtn.addEventListener('click', e => { e.stopPropagation(); if (state.editId === n.id) stopEdit(n.id); else startEdit(n.id); });
 
+  const convertBtn = document.createElement('button');
+  convertBtn.className = 'node-convert';
+  convertBtn.innerHTML = '&#128196;';
+  convertBtn.title = 'Convert to note';
+  convertBtn.style.display = 'none';
+  convertBtn.addEventListener('mousedown', e => e.stopPropagation());
+  convertBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    const node = state.doc.nodes.find(x => x.id === n.id);
+    vsc.postMessage({ type: 'convertTextToNote', id: n.id, text: node?.text || '' });
+  });
+
   const del = document.createElement('button');
   del.className = 'node-del';
   del.innerHTML = '&times;';
   del.title = 'Delete';
   del.addEventListener('click', e => { e.stopPropagation(); deleteNode(n.id); });
 
-  hdr.append(typeEl, langEl, titleEl, editBtn, del);
+  hdr.append(typeEl, langEl, titleEl, editBtn, convertBtn, del);
 
   const body = document.createElement('div');
   body.className = 'node-body';
@@ -147,6 +159,8 @@ export function updNode(el, n) {
     typeEl.textContent = '\u00b6';
     titleEl.textContent = n.text ? n.text.split('\n')[0].slice(0, 40) : 'Text';
     titleEl.style.cursor = ''; titleEl.title = '';
+    const convertBtnEl = el.querySelector('.node-convert');
+    if (convertBtnEl) convertBtnEl.style.display = '';
     if (langEl) {
       langEl.style.display = '';
       langEl.textContent = n.language === 'markdown' ? 'md' : 'txt';

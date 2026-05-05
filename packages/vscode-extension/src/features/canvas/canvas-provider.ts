@@ -330,6 +330,65 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 					});
 					break;
 				}
+
+				case "convertTextToNote": {
+					const canvasDir = path.dirname(document.uri.fsPath);
+					const nodeText: string = message.text || "";
+					const firstLine = nodeText.split("\n")[0].slice(0, 60).trim() || "New Note";
+					const title = await vscode.window.showInputBox({
+						prompt: "Note title",
+						value: firstLine,
+					});
+					if (!title) break;
+
+					const result = this.notes.createNote(title, { dir: canvasDir });
+					if (result.status !== "success") {
+						vscode.window.showErrorMessage(result.message ?? "Failed to create note");
+						break;
+					}
+
+					if (nodeText) {
+						const existing = fs.readFileSync(result.data.filePath, "utf8");
+						fs.writeFileSync(result.data.filePath, existing + "\n" + nodeText, "utf8");
+					}
+
+					const relPath = path.relative(canvasDir, result.data.filePath);
+
+					try {
+						const canvasDoc = JSON.parse(document.getText());
+						const nodeIdx = (canvasDoc.nodes ?? []).findIndex((n: { id: string }) => n.id === message.id);
+						if (nodeIdx !== -1) {
+							const textNode = canvasDoc.nodes[nodeIdx];
+							canvasDoc.nodes[nodeIdx] = {
+								id: textNode.id,
+								type: "file",
+								x: textNode.x,
+								y: textNode.y,
+								width: textNode.width,
+								height: textNode.height,
+								file: relPath,
+							};
+						}
+						isUpdatingFromWebview = true;
+						try {
+							const edit = new vscode.WorkspaceEdit();
+							edit.replace(
+								document.uri,
+								new vscode.Range(0, 0, document.lineCount, 0),
+								JSON.stringify(canvasDoc, null, 2)
+							);
+							await vscode.workspace.applyEdit(edit);
+							const resource = parseCanvas(NoteURI.file(document.uri.fsPath), canvasDoc);
+							this.workspace.set(resource);
+						} finally {
+							isUpdatingFromWebview = false;
+						}
+					} catch {
+						// Canvas JSON not parseable
+					}
+					await sendToWebview();
+					break;
+				}
 			}
 		});
 	}
