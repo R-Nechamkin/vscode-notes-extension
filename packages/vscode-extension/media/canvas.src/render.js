@@ -181,9 +181,12 @@ export function updNode(el, n) {
     if (state.editId !== n.id) {
       body.contentEditable = 'false';
       const rendered = state.renderedContents[n.file];
+      const renderedCode = state.renderedCodeContents[n.file];
       const raw = state.fileContents[n.file];
       if (rendered != null) {
         body.innerHTML = '<div class="md-preview">' + rendered + '</div>';
+      } else if (renderedCode != null) {
+        body.innerHTML = '<div class="code-preview">' + renderedCode + '</div>';
       } else if (raw != null) {
         body.textContent = raw;
       } else {

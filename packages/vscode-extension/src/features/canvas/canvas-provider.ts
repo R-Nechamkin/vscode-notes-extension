@@ -4,6 +4,7 @@ import * as vscode from "vscode";
 import MarkdownIt from "markdown-it";
 import { NoteURI, IVault, parseCanvas, WritableVault, parseWiklink, Notes } from "@notes/core";
 import { buildCanvasWebviewHtml } from "./canvas-webview";
+import { renderCode, langFromPath } from "./code-highlighter";
 
 export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 	static readonly viewType = "notes.canvasEditor";
@@ -114,10 +115,11 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 
 		let isUpdatingFromWebview = false;
 
-		const sendToWebview = () => {
+		const sendToWebview = async () => {
 			const content = document.getText();
 			const fileContents: Record<string, string> = {};
 			const renderedContents: Record<string, string> = {};
+			const renderedCodeContents: Record<string, string> = {};
 			const renderedTextContents: Record<string, string> = {};
 			try {
 				const canvasDoc = JSON.parse(content);
@@ -128,11 +130,17 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 							const absPath = path.resolve(canvasDir, node.file);
 							const raw = fs.readFileSync(absPath, "utf8");
 							fileContents[node.file] = raw;
-							renderedContents[node.file] = this.renderMd(
-								raw,
-								path.dirname(absPath),
-								webviewPanel.webview
-							);
+							const ext = path.extname(absPath).slice(1).toLowerCase();
+							if (ext === "md" || ext === "markdown") {
+								renderedContents[node.file] = this.renderMd(
+									raw,
+									path.dirname(absPath),
+									webviewPanel.webview
+								);
+							} else if (langFromPath(absPath)) {
+								const codeHtml = await renderCode(raw, absPath);
+								if (codeHtml) renderedCodeContents[node.file] = codeHtml;
+							}
 						} catch {
 							// File missing or unreadable — skip silently
 						}
@@ -149,6 +157,7 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 				content,
 				fileContents,
 				renderedContents,
+				renderedCodeContents,
 				renderedTextContents,
 			});
 		};
@@ -166,7 +175,7 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 		webviewPanel.webview.onDidReceiveMessage(async message => {
 			switch (message.type) {
 				case "ready":
-					sendToWebview();
+					await sendToWebview();
 					break;
 
 				case "update": {
@@ -186,7 +195,7 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 					} finally {
 						isUpdatingFromWebview = false;
 					}
-					sendToWebview();
+					await sendToWebview();
 					break;
 				}
 

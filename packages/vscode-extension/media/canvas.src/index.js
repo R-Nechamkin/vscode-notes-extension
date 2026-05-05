@@ -127,6 +127,7 @@ window.addEventListener('message', ev => {
     if (!state.doc.edges) state.doc.edges = [];
     state.fileContents = msg.fileContents || {};
     state.renderedContents = msg.renderedContents || {};
+    state.renderedCodeContents = msg.renderedCodeContents || {};
     state.renderedTextContents = msg.renderedTextContents || {};
     render(); applyT();
   } else if (msg.type === 'fileContentRendered') {

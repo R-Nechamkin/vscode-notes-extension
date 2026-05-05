@@ -4,6 +4,7 @@ export const state = {
   doc: { nodes: [], edges: [] },
   fileContents: {},
   renderedContents: {},
+  renderedCodeContents: {},
   renderedTextContents: {},
   T: { x: 0, y: 0, s: 1 },
   sel: new Set(),
