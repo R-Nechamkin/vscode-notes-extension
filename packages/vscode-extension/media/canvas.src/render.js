@@ -65,7 +65,7 @@ export function mkNode(n) {
   del.title = 'Delete';
   del.addEventListener('click', e => { e.stopPropagation(); deleteNode(n.id); });
 
-  hdr.append(typeEl, langEl, titleEl, editBtn, convertBtn, del);
+  hdr.append(typeEl, convertBtn, langEl, titleEl, editBtn, del);
 
   const body = document.createElement('div');
   body.className = 'node-body';
@@ -161,14 +161,27 @@ export function updNode(el, n) {
     titleEl.style.cursor = ''; titleEl.title = '';
     const convertBtnEl = el.querySelector('.node-convert');
     if (convertBtnEl) convertBtnEl.style.display = '';
+    const editBtnEl = el.querySelector('.node-edit');
+    if (editBtnEl) {
+      editBtnEl.style.display = '';
+      if (state.editId === n.id) {
+        editBtnEl.innerHTML = '&#128190;';
+        editBtnEl.title = 'Save';
+      } else {
+        editBtnEl.innerHTML = '&#9998;';
+        editBtnEl.title = 'Edit';
+      }
+    }
     if (langEl) {
       langEl.style.display = '';
-      langEl.textContent = n.language === 'markdown' ? 'md' : 'txt';
+      langEl.textContent = n.language === 'markdown' ? 'md' : n.language === 'text' ? 'txt' : n.language;
     }
     if (state.editId !== n.id) {
       body.contentEditable = 'false';
       if (n.language === 'markdown' && state.renderedTextContents[n.id] != null) {
         body.innerHTML = '<div class="md-preview">' + state.renderedTextContents[n.id] + '</div>';
+      } else if (n.language !== 'text' && n.language !== 'markdown' && state.renderedTextContents[n.id] != null) {
+        body.innerHTML = '<div class="code-preview">' + state.renderedTextContents[n.id] + '</div>';
       } else {
         body.textContent = n.text || '';
       }

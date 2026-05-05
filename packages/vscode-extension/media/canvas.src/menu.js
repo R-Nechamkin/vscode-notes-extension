@@ -28,29 +28,92 @@ export function showBgMenu(sx, sy, ex, ey) {
 }
 
 export function showAddTextMenu(sx, sy, cx, cy) {
-  closeMenu();
-  const m = mkMenu(sx, sy);
-  addMI(m, 'Plain Text', () => addText(cx, cy, 'text'));
-  addMI(m, 'Markdown', () => addText(cx, cy, 'markdown'));
-  document.body.appendChild(m);
-  document.addEventListener('mousedown', closeMenu, { once: true });
+  showSearchableLangMenu(sx, sy, lang => addText(cx, cy, lang));
 }
 
 export function showLangMenu(id, sx, sy) {
+  const setLang = lang => { const n = state.doc.nodes.find(x => x.id === id); if (!n) return; n.language = lang; delete state.renderedTextContents[id]; render(); emit(); };
+  showSearchableLangMenu(sx, sy, setLang);
+}
+
+function showSearchableLangMenu(sx, sy, onSelect) {
   closeMenu();
   const m = mkMenu(sx, sy);
-  const langs = [['Plain Text', 'text'], ['Markdown', 'markdown']];
-  for (const [label, lang] of langs) {
-    addMI(m, label, () => {
-      const n = state.doc.nodes.find(x => x.id === id);
-      if (!n) return;
-      n.language = lang;
-      delete state.renderedTextContents[id];
-      render(); emit();
-    });
+  const onPick = lang => { closeMenu(); onSelect(lang); };
+
+  // Search input
+  const search = document.createElement('input');
+  search.type = 'text';
+  search.placeholder = 'Search language…';
+  search.className = 'menu-search';
+  search.addEventListener('mousedown', e => e.stopPropagation());
+  search.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeMenu(); } e.stopPropagation(); });
+  m.appendChild(search);
+
+  // Scrollable items container
+  const list = document.createElement('div');
+  list.className = 'menu-items';
+  m.appendChild(list);
+
+  const allLangs = [
+    ['Plain Text', 'text'],
+    ['Markdown', 'markdown'],
+    null, // separator
+    ['TypeScript', 'typescript'],
+    ['TSX', 'tsx'],
+    ['JavaScript', 'javascript'],
+    ['JSX', 'jsx'],
+    ['Python', 'python'],
+    ['Rust', 'rust'],
+    ['Go', 'go'],
+    ['Java', 'java'],
+    ['C#', 'csharp'],
+    ['C++', 'cpp'],
+    ['C', 'c'],
+    ['CSS', 'css'],
+    ['SCSS', 'scss'],
+    ['Less', 'less'],
+    ['HTML', 'html'],
+    ['XML', 'xml'],
+    ['JSON', 'json'],
+    ['JSONC', 'jsonc'],
+    ['YAML', 'yaml'],
+    ['TOML', 'toml'],
+    ['Bash', 'bash'],
+    ['SQL', 'sql'],
+    ['Ruby', 'ruby'],
+    ['PHP', 'php'],
+    ['Swift', 'swift'],
+    ['Kotlin', 'kotlin'],
+    ['Vue', 'vue'],
+    ['Svelte', 'svelte'],
+  ];
+
+  const sepEl = document.createElement('div');
+  sepEl.className = 'menu-sep';
+
+  const items = [];
+  for (const entry of allLangs) {
+    if (entry === null) { list.appendChild(sepEl); continue; }
+    const [label, lang] = entry;
+    const el = addMITo(list, label, () => onPick(lang));
+    items.push({ el, label: label.toLowerCase(), lang: lang.toLowerCase() });
   }
+
+  search.addEventListener('input', () => {
+    const q = search.value.trim().toLowerCase();
+    let anyVisible = false;
+    for (const item of items) {
+      const match = !q || item.label.includes(q) || item.lang.includes(q);
+      item.el.style.display = match ? '' : 'none';
+      if (match) anyVisible = true;
+    }
+    sepEl.style.display = anyVisible && !q ? '' : 'none';
+  });
+
   document.body.appendChild(m);
   document.addEventListener('mousedown', closeMenu, { once: true });
+  requestAnimationFrame(() => search.focus());
 }
 
 export function showColorMenu(sx, sy, id) {
@@ -76,10 +139,15 @@ function mkMenu(sx, sy) {
 }
 
 function addMI(m, label, fn) {
+  return addMITo(m, label, () => { closeMenu(); fn(); });
+}
+
+function addMITo(container, label, fn) {
   const i = document.createElement('div'); i.className = 'menu-item'; i.textContent = label;
   i.addEventListener('mousedown', e => e.stopPropagation());
-  i.addEventListener('click', () => { closeMenu(); fn(); });
-  m.appendChild(i);
+  i.addEventListener('click', () => { fn(); });
+  container.appendChild(i);
+  return i;
 }
 
 function addSep(m) { const s = document.createElement('div'); s.className = 'menu-sep'; m.appendChild(s); }

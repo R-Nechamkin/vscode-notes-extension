@@ -4,7 +4,7 @@ import * as vscode from "vscode";
 import MarkdownIt from "markdown-it";
 import { NoteURI, IVault, parseCanvas, WritableVault, parseWiklink, Notes } from "@notes/core";
 import { buildCanvasWebviewHtml } from "./canvas-webview";
-import { renderCode, langFromPath, getHighlighter } from "./code-highlighter";
+import { renderCode, langFromPath, extFromLang, getHighlighter } from "./code-highlighter";
 
 export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 	static readonly viewType = "notes.canvasEditor";
@@ -167,6 +167,15 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 					}
 					if (node.type === "text" && node.language === "markdown" && node.id) {
 						renderedTextContents[node.id] = this.md.render(node.text || "");
+					} else if (
+						node.type === "text" &&
+						node.language &&
+						node.language !== "text" &&
+						node.language !== "markdown" &&
+						node.id
+					) {
+						const codeHtml = this._highlight(node.text || "", node.language);
+						if (codeHtml) renderedTextContents[node.id] = codeHtml;
 					}
 				}
 			} catch {
@@ -341,7 +350,9 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 					});
 					if (!title) break;
 
-					const result = this.notes.createNote(title, { dir: canvasDir });
+					const nodeLanguage: string = message.language || "";
+					const noteExtension = extFromLang(nodeLanguage) ?? "md";
+					const result = this.notes.createNote(title, { dir: canvasDir, extension: noteExtension });
 					if (result.status !== "success") {
 						vscode.window.showErrorMessage(result.message ?? "Failed to create note");
 						break;

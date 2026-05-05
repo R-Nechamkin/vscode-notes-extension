@@ -58,6 +58,17 @@ export function langFromPath(filePath: string): string | null {
 	return EXT_TO_LANG[ext] ?? null;
 }
 
+// Reverse of EXT_TO_LANG: language name → canonical file extension.
+const LANG_TO_EXT: Record<string, string> = {};
+for (const [ext, lang] of Object.entries(EXT_TO_LANG)) {
+	if (!(lang in LANG_TO_EXT)) LANG_TO_EXT[lang] = ext;
+}
+LANG_TO_EXT["markdown"] = "md";
+
+export function extFromLang(lang: string): string | null {
+	return LANG_TO_EXT[lang.toLowerCase()] ?? null;
+}
+
 export async function renderCode(code: string, filePath: string): Promise<string | null> {
 	const lang = langFromPath(filePath);
 	if (!lang) return null;

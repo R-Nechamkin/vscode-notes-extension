@@ -41,8 +41,8 @@ export function startEdit(id) {
     body.textContent = state.fileContents[n.file];
     requestAnimationFrame(() => { body.scrollTop = savedScroll; });
   }
-  // For markdown text nodes, swap rendered HTML back to raw text for editing
-  if (n && n.type === 'text' && n.language === 'markdown') {
+  // For rendered text nodes (markdown or code), swap rendered HTML back to raw text for editing
+  if (n && n.type === 'text' && n.language !== 'text') {
     const savedScroll = body.scrollTop;
     body.textContent = n.text || '';
     requestAnimationFrame(() => { body.scrollTop = savedScroll; });
@@ -68,7 +68,7 @@ export function stopEdit(id) {
   if (n && n.type === 'text') {
     if (n.text !== txt) {
       n.text = txt;
-      if (n.language === 'markdown') delete state.renderedTextContents[n.id];
+      if (n.language !== 'text') delete state.renderedTextContents[n.id];
       emit();
     }
   }
