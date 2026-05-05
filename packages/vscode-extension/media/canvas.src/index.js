@@ -109,6 +109,11 @@ document.getElementById('btn-note').addEventListener('click', () => {
   const cp = scr2can(r.left + r.width / 2, r.top + r.height / 2);
   vsc.postMessage({ type: 'pickNote', x: cp.x + 150, y: cp.y + 60 });
 });
+document.getElementById('btn-file').addEventListener('click', () => {
+  const r = container.getBoundingClientRect();
+  const cp = scr2can(r.left + r.width / 2, r.top + r.height / 2);
+  vsc.postMessage({ type: 'pickFile', x: cp.x + 150, y: cp.y + 60 });
+});
 document.getElementById('btn-reset').addEventListener('click', () => {
   state.T = { x: 0, y: 0, s: 1 }; applyT();
 });

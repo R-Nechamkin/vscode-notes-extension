@@ -235,6 +235,25 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 					break;
 				}
 
+				case "pickFile": {
+					const uris = await vscode.window.showOpenDialog({
+						defaultUri: vscode.Uri.file(this.workspace.root),
+						canSelectFiles: true,
+						canSelectFolders: false,
+						canSelectMany: false,
+						title: "Select a file to embed in the canvas",
+					});
+					if (!uris || uris.length === 0) break;
+					const relPath = path.relative(path.dirname(document.uri.fsPath), uris[0].fsPath);
+					webviewPanel.webview.postMessage({
+						type: "noteSelected",
+						file: relPath,
+						x: message.x ?? 0,
+						y: message.y ?? 0,
+					});
+					break;
+				}
+
 				case "pickNote": {
 					const CREATE_NEW = "$(add) Create new note\u2026";
 					const notes = this.workspace.list().map(r => ({
