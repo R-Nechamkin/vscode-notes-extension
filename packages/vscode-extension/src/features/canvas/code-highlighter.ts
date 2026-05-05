@@ -40,9 +40,11 @@ const EXT_TO_LANG: Record<string, string> = {
 
 let _highlighterPromise: Promise<Highlighter> | null = null;
 
-function getHighlighter(): Promise<Highlighter> {
+export function getHighlighter(): Promise<Highlighter> {
 	if (!_highlighterPromise) {
-		const langs = [...new Set(Object.values(EXT_TO_LANG))] as Parameters<typeof createHighlighter>[0]["langs"];
+		const langs = [...new Set(Object.values(EXT_TO_LANG)), "markdown"] as Parameters<
+			typeof createHighlighter
+		>[0]["langs"];
 		_highlighterPromise = createHighlighter({
 			themes: ["dark-plus", "light-plus"],
 			langs,

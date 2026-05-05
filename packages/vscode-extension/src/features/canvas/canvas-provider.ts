@@ -4,13 +4,18 @@ import * as vscode from "vscode";
 import MarkdownIt from "markdown-it";
 import { NoteURI, IVault, parseCanvas, WritableVault, parseWiklink, Notes } from "@notes/core";
 import { buildCanvasWebviewHtml } from "./canvas-webview";
-import { renderCode, langFromPath } from "./code-highlighter";
+import { renderCode, langFromPath, getHighlighter } from "./code-highlighter";
 
 export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 	static readonly viewType = "notes.canvasEditor";
 
 	private readonly md = (() => {
-		const md = new MarkdownIt({ html: false, linkify: true, typographer: true });
+		const md = new MarkdownIt({
+			html: false,
+			linkify: true,
+			typographer: true,
+			highlight: (code, lang) => this._highlight(code, lang) ?? "",
+		});
 		// Render [[target]] and [[target|alias]] wikilinks as styled spans
 		md.core.ruler.push("wikilinks", state => {
 			const wikilinkRe = /(!?)\[\[([^\]]+)\]\]/g;
@@ -58,6 +63,9 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 		md.renderer.rules.link_close = () => "</span>";
 		return md;
 	})();
+
+	// Set by sendToWebview before rendering; sync bridge to the async shiki instance.
+	private _highlight: (code: string, lang: string) => string | null = () => null;
 
 	private renderMd(raw: string, noteDir: string, webview: vscode.Webview): string {
 		const escAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
@@ -122,6 +130,18 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 			const renderedCodeContents: Record<string, string> = {};
 			const renderedTextContents: Record<string, string> = {};
 			try {
+				// Pre-resolve the highlighter so renderMd's highlight callback is sync
+				const h = await getHighlighter();
+				this._highlight = (code, lang) => {
+					try {
+						return h.codeToHtml(code, {
+							lang: lang || "text",
+							themes: { light: "light-plus", dark: "dark-plus" },
+						});
+					} catch {
+						return null;
+					}
+				};
 				const canvasDoc = JSON.parse(content);
 				const canvasDir = path.dirname(document.uri.fsPath);
 				for (const node of canvasDoc.nodes ?? []) {
@@ -245,15 +265,19 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 				}
 
 				case "pickFile": {
-					const uris = await vscode.window.showOpenDialog({
-						defaultUri: vscode.Uri.file(this.workspace.root),
-						canSelectFiles: true,
-						canSelectFolders: false,
-						canSelectMany: false,
-						title: "Select a file to embed in the canvas",
+					const allFiles = await vscode.workspace.findFiles("**/*");
+					const canvasDir = path.dirname(document.uri.fsPath);
+					const items = allFiles.map(uri => ({
+						label: path.relative(this.workspace.root, uri.fsPath),
+						uri,
+					}));
+					items.sort((a, b) => a.label.localeCompare(b.label));
+					const picked = await vscode.window.showQuickPick(items, {
+						placeHolder: "Select a file to embed in the canvas",
+						matchOnDescription: true,
 					});
-					if (!uris || uris.length === 0) break;
-					const relPath = path.relative(path.dirname(document.uri.fsPath), uris[0].fsPath);
+					if (!picked) break;
+					const relPath = path.relative(canvasDir, picked.uri.fsPath);
 					webviewPanel.webview.postMessage({
 						type: "noteSelected",
 						file: relPath,
