@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 
 # ── Install dependencies ─────────────────────────────────────────────────────
 echo "Installing dependencies..."
-yarn install --frozen-lockfile --ignore-engines
+yarn install --frozen-lockfile --ignore-engines --ignore-optional
 
 # ── Build packages in dependency order ───────────────────────────────────────
 echo "Building @notes/core..."
