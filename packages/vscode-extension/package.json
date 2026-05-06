@@ -430,7 +430,7 @@
     "lint": "oxlint src/",
     "build:canvas": "esbuild ./media/canvas.src/index.js --bundle --outfile=media/canvas.js --format=iife",
     "package-extension": "yarn build:canvas && vsce package --no-dependencies --allow-missing-repository --skip-license",
-    "install-extension": "code --install-extension *.vsix --force",
+    "install-extension": "bash scripts/install-extension.sh",
     "vscode:prepublish": "yarn clean && yarn build"
   },
   "devDependencies": {
@@ -438,6 +438,7 @@
     "@types/node": "^22.0.0",
     "@types/vscode": "^1.110.0",
     "@vscode/vsce": "^3.0.0",
+    "esbuild": "^0.28.0",
     "oxlint": "^0.16.0",
     "typescript": "^5.7.0",
     "vitest": "^3.0.0"

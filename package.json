@@ -7,8 +7,8 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "./dev.sh",
-    "build": "yarn workspace @notes/core build && yarn workspace @notes/cli build && yarn workspace notes-vscode build",
+    "dev": "bash ./dev.sh",
+    "build": "bash ./build.sh",
     "clean": "yarn workspace @notes/core clean && yarn workspace @notes/cli clean && yarn workspace notes-vscode clean",
     "watch": "yarn workspace notes-vscode watch",
     "test": "jest",
@@ -20,7 +20,7 @@
     "deploy-extension": "yarn package-extension && yarn install-extension"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=20"
   },
   "devDependencies": {
     "@jest/globals": "^29.0.0",
