@@ -33,49 +33,12 @@ See [Features](docs/Features.md) for the full list.
 
 ## Quick Start
 
-### Prerequisites
+1. Pull the repo.
+2. cd into the repo and run `yarn deploy extension`. 
+    - this will build the cli, the extension, and install the extension into VS Code.
+3. cd into your project and run `notes init` to initialize the shadow repo for that project.
 
-- Node.js 22+
-- Git
-- VS Code 1.110+
-
-### Install the CLI
-
-From the monorepo root:
-
-```bash
-cd packages/cli
-npm link
-```
-
-> `out/index.js` is already pre-built. Only run `yarn build` if you've made changes to the CLI source.
-
-Verify it's working:
-
-```bash
-notes --help
-```
-
-### Initialize a project
-
-Run this from the **root of your project** (or workspace root if using a multi-root workspace):
-
-```bash
-cd ~/path/to/your/project
-notes init
-```
-
-This creates `~/.notes/<project-name>/` with the branch-mirrored notes structure. **The VS Code extension requires this step before commands like "Create Note" will work.**
-
-### Install the VS Code Extension
-
-Go back to the monorepo root:
-
-```bash
-yarn deploy-extension
-```
-
-This builds the `.vsix` and installs it into VS Code in one step. Reload VS Code after it completes — you'll see a notebook icon in the activity bar.
+- now you can start using the extension!
 
 ---
 

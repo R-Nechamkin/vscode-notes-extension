@@ -1,0 +1,47 @@
+name: Build & Release VSIX
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'yarn'
+
+      - name: Build & package extension
+        run: yarn package-extension
+
+      - name: Find VSIX
+        id: vsix
+        run: |
+          path=$(ls packages/vscode-extension/*.vsix | head -n 1)
+          echo "path=$path" >> $GITHUB_OUTPUT
+
+      - name: Publish to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest Build
+          body: |
+            Auto-built from `main` on ${{ github.event.head_commit.timestamp }}.
+
+            **Commit:** ${{ github.sha }}
+            **Message:** ${{ github.event.head_commit.message }}
+
+            **Install locally:**
+            ```bash
+            code --install-extension notes-vscode-*.vsix
+            ```
+          files: ${{ steps.vsix.outputs.path }}
+          make_latest: true
