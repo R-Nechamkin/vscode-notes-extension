@@ -10,6 +10,12 @@ export interface NotesConfig extends ShadowRepoConfig {
 	workspace?: VaultDirectoryConfig;
 }
 
+export interface CreateNoteOptions {
+	dir?: string;
+	extension?: string;
+	global?: boolean;
+	insertH1Title?: boolean;
+}
 export interface DailyNoteOptions {
 	directory?: string;
 	filenameFormat?: string;

@@ -7,7 +7,7 @@ import { CacheVault } from "./model/cache-vault";
 import { DiskVault } from "./model/disk-vault";
 import { ExtensionFilter, WritableVault } from "./interfaces/IVault";
 import { IResponse } from "./interfaces/IResponse";
-import { createNote, CreateNoteOptions } from "./note-utils/createNote";
+import { createNote } from "./note-utils/createNote";
 import { getDailyNote } from "./note-utils/dailyNote";
 import { deleteNote } from "./note-utils/deleteNote";
 import { getBestMatch } from "./note-utils/fuzzy-match";
@@ -29,11 +29,13 @@ import {
 	ImportNoteOptions,
 	RenameResult,
 	SyncResult,
+	CreateNoteOptions,
 } from "./notes-types";
 import { isNotNull } from "./utils/isNotNull";
 import { CombinedVault } from "./model/combined-vault";
 import { createAssetLink } from "./note-utils/createAssetLink";
 import { cleanupOrphanedImages, CleanupOrphanedImagesResult } from "./note-utils/cleanupOrphanedImages";
+import { moveNoteFiles } from "./note-utils/moveNoteFiles";
 import { NoteURI } from "./model/uri";
 
 export interface ImportNoteResult {
@@ -98,16 +100,15 @@ export class Notes {
 	// --- Note file operations ---
 
 	createNote(title: string, options?: CreateNoteOptions) {
-		const result = createNote(this.root, title, options);
+		if (options?.global) {
+			options.dir = this.globalNotesPath;
+		}
+		const result = createNote(this.root, title, options ?? {});
 
 		if (result.status === "success") {
 			this.getVaultForNote(result.data.filePath)?.loadFile(result.data.filePath);
 		}
 		return result;
-	}
-
-	createGlobalNote(title: string, options?: CreateNoteOptions): IResponse<{ filePath: string }> {
-		return this.createNote(title, { global: true, dir: this.globalNotesPath, ...options });
 	}
 
 	getDailyNote(options?: DailyNoteOptions): string {
@@ -165,6 +166,18 @@ export class Notes {
 				description: path.relative(notesRoot, r.uri.path),
 				filePath: r.uri.path,
 			}));
+	}
+
+	moveFilesToGlobal(filePaths: string[]): IResponse<string[], string[]> {
+		fs.mkdirSync(this.globalNotesPath, { recursive: true });
+		const destVault = this.config.global ? this.globalVault! : this.vault;
+
+		return moveNoteFiles(filePaths, this.globalNotesPath, this.vault, destVault, "Global Notes");
+	}
+
+	moveFilesToBranch(filePaths: string[]): IResponse<string[], string[]> {
+		const srcVault = this.config.global ? this.globalVault! : this.vault;
+		return moveNoteFiles(filePaths, this.root, srcVault, this.vault, "branch notes");
 	}
 
 	search(query: string, options?: SearchOptions): SearchMatch[] {

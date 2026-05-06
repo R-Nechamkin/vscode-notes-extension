@@ -47,13 +47,25 @@ export function mkNode(n) {
   editBtn.style.display = 'none';
   editBtn.addEventListener('click', e => { e.stopPropagation(); if (state.editId === n.id) stopEdit(n.id); else startEdit(n.id); });
 
+  const convertBtn = document.createElement('button');
+  convertBtn.className = 'node-convert';
+  convertBtn.innerHTML = '&#128196;';
+  convertBtn.title = 'Convert to note';
+  convertBtn.style.display = 'none';
+  convertBtn.addEventListener('mousedown', e => e.stopPropagation());
+  convertBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    const node = state.doc.nodes.find(x => x.id === n.id);
+    vsc.postMessage({ type: 'convertTextToNote', id: n.id, text: node?.text || '' });
+  });
+
   const del = document.createElement('button');
   del.className = 'node-del';
   del.innerHTML = '&times;';
   del.title = 'Delete';
   del.addEventListener('click', e => { e.stopPropagation(); deleteNode(n.id); });
 
-  hdr.append(typeEl, langEl, titleEl, editBtn, del);
+  hdr.append(typeEl, convertBtn, langEl, titleEl, editBtn, del);
 
   const body = document.createElement('div');
   body.className = 'node-body';
@@ -147,14 +159,29 @@ export function updNode(el, n) {
     typeEl.textContent = '\u00b6';
     titleEl.textContent = n.text ? n.text.split('\n')[0].slice(0, 40) : 'Text';
     titleEl.style.cursor = ''; titleEl.title = '';
+    const convertBtnEl = el.querySelector('.node-convert');
+    if (convertBtnEl) convertBtnEl.style.display = '';
+    const editBtnEl = el.querySelector('.node-edit');
+    if (editBtnEl) {
+      editBtnEl.style.display = '';
+      if (state.editId === n.id) {
+        editBtnEl.innerHTML = '&#128190;';
+        editBtnEl.title = 'Save';
+      } else {
+        editBtnEl.innerHTML = '&#9998;';
+        editBtnEl.title = 'Edit';
+      }
+    }
     if (langEl) {
       langEl.style.display = '';
-      langEl.textContent = n.language === 'markdown' ? 'md' : 'txt';
+      langEl.textContent = n.language === 'markdown' ? 'md' : n.language === 'text' ? 'txt' : n.language;
     }
     if (state.editId !== n.id) {
       body.contentEditable = 'false';
       if (n.language === 'markdown' && state.renderedTextContents[n.id] != null) {
         body.innerHTML = '<div class="md-preview">' + state.renderedTextContents[n.id] + '</div>';
+      } else if (n.language !== 'text' && n.language !== 'markdown' && state.renderedTextContents[n.id] != null) {
+        body.innerHTML = '<div class="code-preview">' + state.renderedTextContents[n.id] + '</div>';
       } else {
         body.textContent = n.text || '';
       }
@@ -181,9 +208,12 @@ export function updNode(el, n) {
     if (state.editId !== n.id) {
       body.contentEditable = 'false';
       const rendered = state.renderedContents[n.file];
+      const renderedCode = state.renderedCodeContents[n.file];
       const raw = state.fileContents[n.file];
       if (rendered != null) {
         body.innerHTML = '<div class="md-preview">' + rendered + '</div>';
+      } else if (renderedCode != null) {
+        body.innerHTML = '<div class="code-preview">' + renderedCode + '</div>';
       } else if (raw != null) {
         body.textContent = raw;
       } else {

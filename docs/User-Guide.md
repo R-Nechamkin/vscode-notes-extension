@@ -191,7 +191,7 @@ Choosing **Update Links** rewrites all links in other notes automatically.
 `.canvas` files open in a custom visual editor. A canvas contains nodes and edges stored as JSON.
 
 **Node types:**
-- `text` — inline Markdown written directly on the canvas
+- `text` — inline text written directly on the canvas. Click the language badge (shown as `txt`, `md`, or the language name) to change the language. Supports Plain Text, Markdown (rendered preview), and any code language (syntax-highlighted preview via Shiki).
 - `file` — a reference to an existing `.md` note
 
 ### Creating a canvas

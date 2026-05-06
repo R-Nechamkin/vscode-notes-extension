@@ -22,6 +22,7 @@ export class CacheVault extends WritableVault {
 		for (const file of files) {
 			this.loadFile(file, false, false);
 		}
+		this.resolveExternalLinks();
 		this.rebuildBacklinkIndex();
 		const parsedFiles = Date.now();
 		this.refresh();
@@ -64,6 +65,7 @@ export class CacheVault extends WritableVault {
 		this.resources.set(resource.uri.path, resource);
 		if (emitChange) {
 			// Full rebuild so that existing resources linking TO this new resource are indexed.
+			this.resolveExternalLinks();
 			this.rebuildBacklinkIndex();
 			this.notifyListeners();
 		} else {
@@ -167,6 +169,31 @@ export class CacheVault extends WritableVault {
 			} else {
 				this.backlinkIndex.set(key, filtered);
 			}
+		}
+	}
+
+	private resolveExternalLinks(): void {
+		const toAdd: NoteURI[] = [];
+		for (const resource of this.resources.values()) {
+			for (const link of resource.links) {
+				if (!link.target.uri) continue;
+				if (this.resources.has(link.target.uri.path)) continue;
+				toAdd.push(link.target.uri);
+			}
+		}
+		for (const uri of toAdd) {
+			if (this.resources.has(uri.path)) continue;
+			const basename = uri.getBasename();
+			const title = basename.replace(/\.[^.]+$/, "") || basename;
+			this.resources.set(uri.path, {
+				type: "file",
+				uri,
+				title,
+				links: [],
+				tags: [],
+				sections: [],
+				properties: {},
+			});
 		}
 	}
 

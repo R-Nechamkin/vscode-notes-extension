@@ -4,12 +4,18 @@ import * as vscode from "vscode";
 import MarkdownIt from "markdown-it";
 import { NoteURI, IVault, parseCanvas, WritableVault, parseWiklink, Notes } from "@notes/core";
 import { buildCanvasWebviewHtml } from "./canvas-webview";
+import { renderCode, langFromPath, extFromLang, getHighlighter } from "./code-highlighter";
 
 export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 	static readonly viewType = "notes.canvasEditor";
 
 	private readonly md = (() => {
-		const md = new MarkdownIt({ html: false, linkify: true, typographer: true });
+		const md = new MarkdownIt({
+			html: false,
+			linkify: true,
+			typographer: true,
+			highlight: (code, lang) => this._highlight(code, lang) ?? "",
+		});
 		// Render [[target]] and [[target|alias]] wikilinks as styled spans
 		md.core.ruler.push("wikilinks", state => {
 			const wikilinkRe = /(!?)\[\[([^\]]+)\]\]/g;
@@ -57,6 +63,9 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 		md.renderer.rules.link_close = () => "</span>";
 		return md;
 	})();
+
+	// Set by sendToWebview before rendering; sync bridge to the async shiki instance.
+	private _highlight: (code: string, lang: string) => string | null = () => null;
 
 	private renderMd(raw: string, noteDir: string, webview: vscode.Webview): string {
 		const escAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
@@ -114,12 +123,25 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 
 		let isUpdatingFromWebview = false;
 
-		const sendToWebview = () => {
+		const sendToWebview = async () => {
 			const content = document.getText();
 			const fileContents: Record<string, string> = {};
 			const renderedContents: Record<string, string> = {};
+			const renderedCodeContents: Record<string, string> = {};
 			const renderedTextContents: Record<string, string> = {};
 			try {
+				// Pre-resolve the highlighter so renderMd's highlight callback is sync
+				const h = await getHighlighter();
+				this._highlight = (code, lang) => {
+					try {
+						return h.codeToHtml(code, {
+							lang: lang || "text",
+							themes: { light: "light-plus", dark: "dark-plus" },
+						});
+					} catch {
+						return null;
+					}
+				};
 				const canvasDoc = JSON.parse(content);
 				const canvasDir = path.dirname(document.uri.fsPath);
 				for (const node of canvasDoc.nodes ?? []) {
@@ -128,17 +150,32 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 							const absPath = path.resolve(canvasDir, node.file);
 							const raw = fs.readFileSync(absPath, "utf8");
 							fileContents[node.file] = raw;
-							renderedContents[node.file] = this.renderMd(
-								raw,
-								path.dirname(absPath),
-								webviewPanel.webview
-							);
+							const ext = path.extname(absPath).slice(1).toLowerCase();
+							if (ext === "md" || ext === "markdown") {
+								renderedContents[node.file] = this.renderMd(
+									raw,
+									path.dirname(absPath),
+									webviewPanel.webview
+								);
+							} else if (langFromPath(absPath)) {
+								const codeHtml = await renderCode(raw, absPath);
+								if (codeHtml) renderedCodeContents[node.file] = codeHtml;
+							}
 						} catch {
 							// File missing or unreadable — skip silently
 						}
 					}
 					if (node.type === "text" && node.language === "markdown" && node.id) {
 						renderedTextContents[node.id] = this.md.render(node.text || "");
+					} else if (
+						node.type === "text" &&
+						node.language &&
+						node.language !== "text" &&
+						node.language !== "markdown" &&
+						node.id
+					) {
+						const codeHtml = this._highlight(node.text || "", node.language);
+						if (codeHtml) renderedTextContents[node.id] = codeHtml;
 					}
 				}
 			} catch {
@@ -149,6 +186,7 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 				content,
 				fileContents,
 				renderedContents,
+				renderedCodeContents,
 				renderedTextContents,
 			});
 		};
@@ -166,7 +204,7 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 		webviewPanel.webview.onDidReceiveMessage(async message => {
 			switch (message.type) {
 				case "ready":
-					sendToWebview();
+					await sendToWebview();
 					break;
 
 				case "update": {
@@ -186,7 +224,7 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 					} finally {
 						isUpdatingFromWebview = false;
 					}
-					sendToWebview();
+					await sendToWebview();
 					break;
 				}
 
@@ -235,6 +273,29 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 					break;
 				}
 
+				case "pickFile": {
+					const allFiles = await vscode.workspace.findFiles("**/*");
+					const canvasDir = path.dirname(document.uri.fsPath);
+					const items = allFiles.map(uri => ({
+						label: path.relative(this.workspace.root, uri.fsPath),
+						uri,
+					}));
+					items.sort((a, b) => a.label.localeCompare(b.label));
+					const picked = await vscode.window.showQuickPick(items, {
+						placeHolder: "Select a file to embed in the canvas",
+						matchOnDescription: true,
+					});
+					if (!picked) break;
+					const relPath = path.relative(canvasDir, picked.uri.fsPath);
+					webviewPanel.webview.postMessage({
+						type: "noteSelected",
+						file: relPath,
+						x: message.x ?? 0,
+						y: message.y ?? 0,
+					});
+					break;
+				}
+
 				case "pickNote": {
 					const CREATE_NEW = "$(add) Create new note\u2026";
 					const notes = this.workspace.list().map(r => ({
@@ -257,7 +318,8 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 							placeHolder: "My new note",
 						});
 						if (!title) break;
-						const result = this.notes.createNote(title);
+						const canvasDir = path.dirname(document.uri.fsPath);
+						const result = this.notes.createNote(title, { dir: canvasDir });
 						if (result.status !== "success") {
 							vscode.window.showErrorMessage(result.message ?? "Failed to create note");
 							break;
@@ -275,6 +337,67 @@ export class CanvasEditorProvider implements vscode.CustomTextEditorProvider {
 						x: message.x ?? 0,
 						y: message.y ?? 0,
 					});
+					break;
+				}
+
+				case "convertTextToNote": {
+					const canvasDir = path.dirname(document.uri.fsPath);
+					const nodeText: string = message.text || "";
+					const firstLine = nodeText.split("\n")[0].slice(0, 60).trim() || "New Note";
+					const title = await vscode.window.showInputBox({
+						prompt: "Note title",
+						value: firstLine,
+					});
+					if (!title) break;
+
+					const nodeLanguage: string = message.language || "";
+					const noteExtension = extFromLang(nodeLanguage) ?? "md";
+					const result = this.notes.createNote(title, { dir: canvasDir, extension: noteExtension });
+					if (result.status !== "success") {
+						vscode.window.showErrorMessage(result.message ?? "Failed to create note");
+						break;
+					}
+
+					if (nodeText) {
+						const existing = fs.readFileSync(result.data.filePath, "utf8");
+						fs.writeFileSync(result.data.filePath, existing + "\n" + nodeText, "utf8");
+					}
+
+					const relPath = path.relative(canvasDir, result.data.filePath);
+
+					try {
+						const canvasDoc = JSON.parse(document.getText());
+						const nodeIdx = (canvasDoc.nodes ?? []).findIndex((n: { id: string }) => n.id === message.id);
+						if (nodeIdx !== -1) {
+							const textNode = canvasDoc.nodes[nodeIdx];
+							canvasDoc.nodes[nodeIdx] = {
+								id: textNode.id,
+								type: "file",
+								x: textNode.x,
+								y: textNode.y,
+								width: textNode.width,
+								height: textNode.height,
+								file: relPath,
+							};
+						}
+						isUpdatingFromWebview = true;
+						try {
+							const edit = new vscode.WorkspaceEdit();
+							edit.replace(
+								document.uri,
+								new vscode.Range(0, 0, document.lineCount, 0),
+								JSON.stringify(canvasDoc, null, 2)
+							);
+							await vscode.workspace.applyEdit(edit);
+							const resource = parseCanvas(NoteURI.file(document.uri.fsPath), canvasDoc);
+							this.workspace.set(resource);
+						} finally {
+							isUpdatingFromWebview = false;
+						}
+					} catch {
+						// Canvas JSON not parseable
+					}
+					await sendToWebview();
 					break;
 				}
 			}

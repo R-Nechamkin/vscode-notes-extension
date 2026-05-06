@@ -1,0 +1,47 @@
+.code-preview {
+	font-family: var(--vscode-editor-font-family, monospace);
+	font-size: var(--vscode-editor-font-size, 13px);
+	overflow: auto;
+	height: 100%;
+}
+
+.code-preview .shiki,
+.md-preview .shiki {
+	margin: 0;
+	padding: 0.6em 0.9em;
+	border-radius: 4px;
+	font-size: 0.9em;
+	font-family: var(--vscode-editor-font-family, monospace);
+	overflow: auto;
+	/* Override shiki's inline background so it blends with the node */
+	background-color: var(--vscode-textCodeBlock-background, rgba(128,128,128,.15)) !important;
+}
+
+.code-preview .shiki {
+	height: 100%;
+	border-radius: 0;
+	font-size: inherit;
+}
+
+/* Neutralise VS Code's webview-injected `code { background }` rule */
+.code-preview .shiki code,
+.md-preview .shiki code {
+	background: transparent;
+	padding: 0;
+	border-radius: 0;
+}
+
+/* Dark theme: override light-mode inline colors with the --shiki-dark values */
+body.vscode-dark .code-preview .shiki,
+body.vscode-dark .md-preview .shiki,
+body.vscode-high-contrast .code-preview .shiki,
+body.vscode-high-contrast .md-preview .shiki {
+	color: var(--shiki-dark) !important;
+}
+
+body.vscode-dark .code-preview .shiki span,
+body.vscode-dark .md-preview .shiki span,
+body.vscode-high-contrast .code-preview .shiki span,
+body.vscode-high-contrast .md-preview .shiki span {
+	color: var(--shiki-dark) !important;
+}
